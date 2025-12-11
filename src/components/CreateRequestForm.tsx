@@ -196,8 +196,13 @@ const CreateRequestForm = ({ onClose, onAddRequest, existingRequests = [] }: Cre
 
     if (!formData.phone.trim()) {
       newErrors.phone = 'Telefon numarası gereklidir';
-    } else if (!/^[0-9\s\-()+]+$/.test(formData.phone)) {
-      newErrors.phone = 'Geçerli bir telefon numarası giriniz';
+    } else {
+      // Telefon numarasından sadece rakamları al
+      const phoneDigits = formData.phone.replace(/\D/g, '');
+      // 11 haneli ve 0 ile başlamalı
+      if (phoneDigits.length !== 11 || !phoneDigits.startsWith('0')) {
+        newErrors.phone = 'Telefon numarası 11 haneli olmalı ve 0 ile başlamalıdır (örn: 05321234567)';
+      }
     }
 
     if (formData.age && (isNaN(Number(formData.age)) || Number(formData.age) < 0 || Number(formData.age) > 150)) {

@@ -62,6 +62,21 @@ const AuthScreen = ({ setVolunteers, setIsAuthenticated, setCurrentVolunteer, se
     setLoading(true);
     setError('');
     
+    // Telefon numarası kontrolü
+    if (!formData.phone.trim()) {
+      setError('Telefon numarası gereklidir!');
+      setLoading(false);
+      return;
+    }
+    // Telefon numarasından sadece rakamları al
+    const phoneDigits = formData.phone.replace(/\D/g, '');
+    // 11 haneli ve 0 ile başlamalı
+    if (phoneDigits.length !== 11 || !phoneDigits.startsWith('0')) {
+      setError('Telefon numarası 11 haneli olmalı ve 0 ile başlamalıdır (örn: 05321234567)');
+      setLoading(false);
+      return;
+    }
+    
     if (formData.password !== formData.confirmPassword) {
       setError('Şifreler eşleşmiyor!');
       setLoading(false);

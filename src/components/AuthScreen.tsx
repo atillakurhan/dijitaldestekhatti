@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react';
-import { Shield, LogIn, UserPlus, Lock, Mail } from 'lucide-react';
+import { Shield, LogIn, UserPlus, Lock, Mail, Moon, Sun } from 'lucide-react';
 import { Volunteer } from '../types';
 import { login } from '../utils/auth';
 import { volunteersApi } from '../utils/api';
 import { useNavigate } from 'react-router-dom';
+import { useTheme } from '../contexts/ThemeContext';
 
 interface AuthScreenProps {
   volunteers: Volunteer[];
@@ -15,6 +16,7 @@ interface AuthScreenProps {
 }
 
 const AuthScreen = ({ setVolunteers, setIsAuthenticated, setCurrentVolunteer, setUserMode }: AuthScreenProps) => {
+  const { theme, toggleTheme } = useTheme();
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -115,28 +117,35 @@ const AuthScreen = ({ setVolunteers, setIsAuthenticated, setCurrentVolunteer, se
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl shadow-2xl p-8 md:p-12 max-w-md w-full">
+    <div className="min-h-screen bg-gradient-to-br from-blue-500 to-purple-600 dark:from-gray-900 dark:to-gray-800 flex items-center justify-center p-4 transition-colors">
+      <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl p-8 md:p-12 max-w-md w-full transition-colors relative">
+        <button 
+          onClick={toggleTheme}
+          className="absolute top-4 right-4 px-3 py-2 rounded-lg bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors flex items-center gap-2 shadow-md"
+          title={theme === 'dark' ? 'Açık Moda Geç' : 'Karanlık Moda Geç'}
+        >
+          {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
+        </button>
         <div className="text-center mb-8">
-          <div className="w-20 h-20 bg-blue-500 rounded-full mx-auto mb-4 flex items-center justify-center">
+          <div className="w-20 h-20 bg-blue-500 dark:bg-blue-600 rounded-full mx-auto mb-4 flex items-center justify-center transition-colors">
             <Shield size={40} className="text-white" />
           </div>
-          <h1 className="text-3xl font-bold text-gray-800 mb-2">Gönüllü Girişi</h1>
-          <p className="text-gray-600">Güvenli Giriş Sistemi</p>
+          <h1 className="text-3xl font-bold text-gray-800 dark:text-gray-100 mb-2 transition-colors">Gönüllü Girişi</h1>
+          <p className="text-gray-600 dark:text-gray-400 transition-colors">Güvenli Giriş Sistemi</p>
         </div>
 
         {/* Tab Switcher */}
-        <div className="flex gap-2 mb-6 bg-gray-100 p-1 rounded-lg">
+        <div className="flex gap-2 mb-6 bg-gray-100 dark:bg-gray-700 p-1 rounded-lg transition-colors">
           <button 
             onClick={() => { setAuthMode('login'); setError(''); }}
-            className={`flex-1 py-3 rounded-lg font-semibold transition-all ${authMode === 'login' ? 'bg-white text-blue-600 shadow-md' : 'text-gray-600'}`}
+            className={`flex-1 py-3 rounded-lg font-semibold transition-all ${authMode === 'login' ? 'bg-white dark:bg-gray-600 text-blue-600 dark:text-blue-400 shadow-md' : 'text-gray-600 dark:text-gray-300'}`}
           >
             <LogIn size={20} className="inline mr-2" />
             Giriş Yap
           </button>
           <button 
             onClick={() => { setAuthMode('register'); setError(''); }}
-            className={`flex-1 py-3 rounded-lg font-semibold transition-all ${authMode === 'register' ? 'bg-white text-blue-600 shadow-md' : 'text-gray-600'}`}
+            className={`flex-1 py-3 rounded-lg font-semibold transition-all ${authMode === 'register' ? 'bg-white dark:bg-gray-600 text-blue-600 dark:text-blue-400 shadow-md' : 'text-gray-600 dark:text-gray-300'}`}
           >
             <UserPlus size={20} className="inline mr-2" />
             Kayıt Ol
@@ -144,7 +153,7 @@ const AuthScreen = ({ setVolunteers, setIsAuthenticated, setCurrentVolunteer, se
         </div>
 
         {error && (
-          <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg mb-4">
+          <div className="bg-red-100 dark:bg-red-900/30 border border-red-400 dark:border-red-700 text-red-700 dark:text-red-300 px-4 py-3 rounded-lg mb-4 transition-colors">
             {error}
           </div>
         )}
@@ -152,7 +161,7 @@ const AuthScreen = ({ setVolunteers, setIsAuthenticated, setCurrentVolunteer, se
         {authMode === 'login' ? (
           <form onSubmit={handleLogin} className="space-y-4">
             <div>
-              <label className="block text-gray-700 font-semibold mb-2 flex items-center gap-2">
+              <label className="block text-gray-700 dark:text-gray-300 font-semibold mb-2 flex items-center gap-2 transition-colors">
                 <Mail size={18} />
                 E-posta
               </label>
@@ -160,13 +169,13 @@ const AuthScreen = ({ setVolunteers, setIsAuthenticated, setCurrentVolunteer, se
                 type="email"
                 value={formData.email}
                 onChange={(e) => setFormData({...formData, email: e.target.value})}
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors"
                 placeholder="ornek@email.com"
                 required
               />
             </div>
             <div>
-              <label className="block text-gray-700 font-semibold mb-2 flex items-center gap-2">
+              <label className="block text-gray-700 dark:text-gray-300 font-semibold mb-2 flex items-center gap-2 transition-colors">
                 <Lock size={18} />
                 Şifre
               </label>
@@ -174,7 +183,7 @@ const AuthScreen = ({ setVolunteers, setIsAuthenticated, setCurrentVolunteer, se
                 type="password"
                 value={formData.password}
                 onChange={(e) => setFormData({...formData, password: e.target.value})}
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors"
                 placeholder="••••••"
                 required
               />
@@ -190,56 +199,56 @@ const AuthScreen = ({ setVolunteers, setIsAuthenticated, setCurrentVolunteer, se
         ) : (
           <form onSubmit={handleRegister} className="space-y-4">
             <div>
-              <label className="block text-gray-700 font-semibold mb-2">Ad Soyad</label>
+              <label className="block text-gray-700 dark:text-gray-300 font-semibold mb-2 transition-colors">Ad Soyad</label>
               <input 
                 type="text"
                 value={formData.name}
                 onChange={(e) => setFormData({...formData, name: e.target.value})}
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors"
                 placeholder="Adınız Soyadınız"
                 required
               />
             </div>
             <div>
-              <label className="block text-gray-700 font-semibold mb-2">E-posta</label>
+              <label className="block text-gray-700 dark:text-gray-300 font-semibold mb-2 transition-colors">E-posta</label>
               <input 
                 type="email"
                 value={formData.email}
                 onChange={(e) => setFormData({...formData, email: e.target.value})}
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors"
                 placeholder="ornek@email.com"
                 required
               />
             </div>
             <div>
-              <label className="block text-gray-700 font-semibold mb-2">Telefon</label>
+              <label className="block text-gray-700 dark:text-gray-300 font-semibold mb-2 transition-colors">Telefon</label>
               <input 
                 type="tel"
                 value={formData.phone}
                 onChange={(e) => setFormData({...formData, phone: e.target.value})}
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors"
                 placeholder="05XX XXX XX XX"
                 required
               />
             </div>
             <div>
-              <label className="block text-gray-700 font-semibold mb-2">Şifre</label>
+              <label className="block text-gray-700 dark:text-gray-300 font-semibold mb-2 transition-colors">Şifre</label>
               <input 
                 type="password"
                 value={formData.password}
                 onChange={(e) => setFormData({...formData, password: e.target.value})}
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors"
                 placeholder="En az 6 karakter"
                 required
               />
             </div>
             <div>
-              <label className="block text-gray-700 font-semibold mb-2">Şifre Tekrar</label>
+              <label className="block text-gray-700 dark:text-gray-300 font-semibold mb-2 transition-colors">Şifre Tekrar</label>
               <input 
                 type="password"
                 value={formData.confirmPassword}
                 onChange={(e) => setFormData({...formData, confirmPassword: e.target.value})}
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors"
                 placeholder="Şifrenizi tekrar girin"
                 required
               />
@@ -257,24 +266,11 @@ const AuthScreen = ({ setVolunteers, setIsAuthenticated, setCurrentVolunteer, se
         <div className="mt-6 text-center">
           <button 
             onClick={() => setUserMode('senior')}
-            className="text-blue-600 hover:text-blue-800 font-semibold"
+            className="text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 font-semibold transition-colors"
           >
             ← Yaşlı Paneline Dön
           </button>
         </div>
-
-        {authMode === 'login' && (
-          <div className="mt-4 p-4 bg-blue-50 rounded-lg text-sm">
-            <strong className="block mb-2 text-blue-800">Demo Hesaplar:</strong>
-            <div className="space-y-1 text-gray-700">
-              <div>📧 mehmet@example.com</div>
-              <div>🔑 123456</div>
-              <div className="mt-2">veya</div>
-              <div>📧 ayse@example.com</div>
-              <div>🔑 123456</div>
-            </div>
-          </div>
-        )}
       </div>
     </div>
   );

@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { Phone, Video, MessageCircle, User } from 'lucide-react';
+import { Phone, Video, MessageCircle, User, Moon, Sun } from 'lucide-react';
+import { useTheme } from '../contexts/ThemeContext';
 
 interface CallScreenProps {
   onEndCall: () => void;
@@ -24,6 +25,7 @@ const volunteers = [
 ];
 
 const CallScreen = ({ onEndCall }: CallScreenProps) => {
+  const { theme, toggleTheme } = useTheme();
   const [selectedVolunteer, setSelectedVolunteer] = useState<string>('');
   const [callTime, setCallTime] = useState(0);
 
@@ -47,9 +49,21 @@ const CallScreen = ({ onEndCall }: CallScreenProps) => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-blue-50 to-white p-4 md:p-8">
+    <div className="min-h-screen bg-gradient-to-b from-blue-50 to-white dark:from-gray-900 dark:to-gray-800 p-4 md:p-8 transition-colors">
       <div className="max-w-4xl mx-auto">
-        <div className="bg-gradient-to-b from-gray-900 to-gray-800 rounded-3xl p-8 md:p-12 text-white text-center shadow-2xl">
+        <div className="flex justify-end mb-4">
+          <button 
+            onClick={toggleTheme}
+            className="px-4 py-2 rounded-lg bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors flex items-center gap-2 shadow-md"
+            title={theme === 'dark' ? 'Açık Moda Geç' : 'Karanlık Moda Geç'}
+          >
+            {theme === 'dark' ? <Sun size={20} /> : <Moon size={20} />}
+            <span className="text-sm md:text-base font-semibold">
+              {theme === 'dark' ? 'Açık Mod' : 'Karanlık Mod'}
+            </span>
+          </button>
+        </div>
+        <div className="bg-gradient-to-b from-gray-900 to-gray-800 dark:from-gray-800 dark:to-gray-900 rounded-3xl p-8 md:p-12 text-white text-center shadow-2xl transition-colors">
           <div className="mb-8">
             <div className="w-32 h-32 md:w-48 md:h-48 bg-blue-500 rounded-full mx-auto mb-6 flex items-center justify-center">
               <User size={80} className="md:w-24 md:h-24" />

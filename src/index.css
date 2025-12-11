@@ -7,6 +7,30 @@
   font-family: inherit;
 }
 
+/* Leaflet Popup Dark Mode Styles */
+.dark .leaflet-popup-content-wrapper {
+  background-color: #1f2937 !important; /* gray-800 */
+  color: #f3f4f6 !important; /* gray-100 */
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3), 0 2px 4px -1px rgba(0, 0, 0, 0.2) !important;
+}
+
+.dark .leaflet-popup-content {
+  color: #f3f4f6 !important; /* gray-100 */
+}
+
+.dark .leaflet-popup-tip {
+  background-color: #1f2937 !important; /* gray-800 */
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3) !important;
+}
+
+.dark .leaflet-popup-close-button {
+  color: #9ca3af !important; /* gray-400 */
+}
+
+.dark .leaflet-popup-close-button:hover {
+  color: #f3f4f6 !important; /* gray-100 */
+}
+
 /* Toast notification animation */
 @keyframes slide-in {
   from {

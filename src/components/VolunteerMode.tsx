@@ -6,9 +6,10 @@ import RequestsList from './RequestsList';
 import CreateRequestForm from './CreateRequestForm';
 import VolunteerProfile from './VolunteerProfile';
 import FeedbacksList from './FeedbacksList';
-import { User, LogOut, Plus, Settings, Moon, Sun, MessageSquare } from 'lucide-react';
+import { User, LogOut, Plus, Settings, Moon, Sun, MessageSquare, Shield } from 'lucide-react';
 import { clearAuth, saveAuth } from '../utils/auth';
 import { useTheme } from '../contexts/ThemeContext';
+import AdminPanel from './AdminPanel';
 
 interface VolunteerModeProps {
   isAuthenticated: boolean;
@@ -163,6 +164,19 @@ const VolunteerMode = ({
               <MessageSquare size={18} />
               Geri Bildirimler
             </button>
+            {currentVolunteer?.isAdmin && (
+              <button 
+                onClick={() => setCurrentView('admin')}
+                className={`px-3 md:px-4 py-2 rounded-lg text-sm md:text-base transition-colors flex items-center gap-2 ${
+                  currentView === 'admin' 
+                    ? 'bg-purple-500 text-white' 
+                    : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'
+                }`}
+              >
+                <Shield size={18} />
+                Admin
+              </button>
+            )}
             <button 
               onClick={() => setShowCreateForm(true)}
               className="px-3 md:px-4 py-2 rounded-lg bg-green-500 text-white hover:bg-green-600 text-sm md:text-base transition-colors flex items-center gap-2"
@@ -182,7 +196,7 @@ const VolunteerMode = ({
       </nav>
 
       {/* Dashboard Content */}
-      <div className="max-w-7xl mx-auto p-4 md:p-6 dark:text-gray-100">
+      <div className="max-w-7xl mx-auto p-4 md:p-6 dark:text-gray-100 w-full">
         {currentView === 'home' && (
           <DashboardHome 
             requests={requests}
@@ -202,6 +216,16 @@ const VolunteerMode = ({
         )}
         {currentView === 'feedbacks' && (
           <FeedbacksList isAdmin={true} />
+        )}
+        {currentView === 'admin' && currentVolunteer?.isAdmin && (
+          <div className="w-full block relative z-0">
+            <AdminPanel />
+          </div>
+        )}
+        {currentView === 'admin' && !currentVolunteer?.isAdmin && (
+          <div className="bg-red-100 dark:bg-red-900/30 border border-red-400 dark:border-red-700 text-red-700 dark:text-red-300 px-4 py-3 rounded-lg">
+            Admin yetkisi gerekli. Bu sayfayı görüntülemek için admin yetkisine sahip olmalısınız.
+          </div>
         )}
       </div>
 

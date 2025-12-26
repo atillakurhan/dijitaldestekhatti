@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Shield, LogIn, UserPlus, Lock, Mail, Moon, Sun } from 'lucide-react';
+import { Shield, LogIn, UserPlus, Lock, Mail, Moon, Sun, CheckCircle } from 'lucide-react';
 import { Volunteer } from '../types';
 import { login } from '../utils/auth';
 import { volunteersApi } from '../utils/api';
@@ -27,6 +27,8 @@ const AuthScreen = ({ setVolunteers, setIsAuthenticated, setCurrentVolunteer, se
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
+  const [applicationSubmitted, setApplicationSubmitted] = useState(false);
+  const [submittedEmail, setSubmittedEmail] = useState('');
   const navigate = useNavigate();
 
   // Auth mode değiştiğinde form verilerini temizle
@@ -91,26 +93,37 @@ const AuthScreen = ({ setVolunteers, setIsAuthenticated, setCurrentVolunteer, se
     }
     
     try {
-      await volunteersApi.create({
+      const response = await volunteersApi.create({
         name: formData.name,
         email: formData.email,
         password: formData.password,
         phone: formData.phone
       });
       
-      // Gönüllü listesini güncelle
-      const { getVolunteers } = await import('../utils/auth');
-      const updatedVolunteers = await getVolunteers();
-      setVolunteers(updatedVolunteers);
-      
-      // Otomatik giriş yap
-      const volunteer = await login(formData.email, formData.password);
-      setCurrentVolunteer(volunteer);
-      setIsAuthenticated(true);
-      setError('');
-      navigate('/volunteer/dashboard');
+      // Başvuru başarılı - response kontrolü
+      if (response && (response.success || response.id)) {
+        // Email'i kaydet (başarı mesajında gösterilecek)
+        setSubmittedEmail(formData.email);
+        setApplicationSubmitted(true);
+        setError('');
+        
+        // Formu temizle
+        setFormData({
+          name: '',
+          email: '',
+          password: '',
+          confirmPassword: '',
+          phone: ''
+        });
+      } else {
+        // Beklenmeyen response
+        setSubmittedEmail(formData.email);
+        setApplicationSubmitted(true);
+        setError('');
+      }
     } catch (err: any) {
-      setError(err.message || 'Kayıt sırasında bir hata oluştu!');
+      setError(err.message || 'Başvuru sırasında bir hata oluştu!');
+      setApplicationSubmitted(false);
     } finally {
       setLoading(false);
     }
@@ -144,11 +157,16 @@ const AuthScreen = ({ setVolunteers, setIsAuthenticated, setCurrentVolunteer, se
             Giriş Yap
           </button>
           <button 
-            onClick={() => { setAuthMode('register'); setError(''); }}
+            onClick={() => { 
+              setAuthMode('register'); 
+              setError(''); 
+              setApplicationSubmitted(false);
+              setSubmittedEmail('');
+            }}
             className={`flex-1 py-3 rounded-lg font-semibold transition-all ${authMode === 'register' ? 'bg-white dark:bg-gray-600 text-blue-600 dark:text-blue-400 shadow-md' : 'text-gray-600 dark:text-gray-300'}`}
           >
             <UserPlus size={20} className="inline mr-2" />
-            Kayıt Ol
+            Başvuru Yap
           </button>
         </div>
 
@@ -158,7 +176,54 @@ const AuthScreen = ({ setVolunteers, setIsAuthenticated, setCurrentVolunteer, se
           </div>
         )}
 
-        {authMode === 'login' ? (
+        {applicationSubmitted ? (
+          <div className="text-center py-8 animate-fade-in">
+            <div className="w-20 h-20 bg-green-500 dark:bg-green-600 rounded-full mx-auto mb-6 flex items-center justify-center animate-bounce">
+              <CheckCircle size={40} className="text-white" />
+            </div>
+            <h2 className="text-3xl font-bold text-gray-800 dark:text-gray-100 mb-3">
+              ✅ Başvurunuz Alındı!
+            </h2>
+            <div className="bg-green-50 dark:bg-green-900/20 border-2 border-green-200 dark:border-green-700 rounded-lg p-6 mb-6">
+              <p className="text-lg text-gray-700 dark:text-gray-300 mb-3 font-semibold">
+                Gönüllü başvurunuz başarıyla gönderildi!
+              </p>
+              <p className="text-gray-600 dark:text-gray-400 mb-2">
+                📧 Admin onayından sonra <strong>{submittedEmail || 'email adresinize'}</strong> bilgilendirme mesajı gönderilecektir.
+              </p>
+              <p className="text-sm text-gray-500 dark:text-gray-500 mt-4">
+                ⏳ Onaylandıktan sonra giriş yapabilirsiniz.
+              </p>
+            </div>
+            <div className="flex gap-3">
+              <button
+                onClick={() => {
+                  setApplicationSubmitted(false);
+                  setAuthMode('login');
+                }}
+                className="flex-1 bg-blue-500 hover:bg-blue-600 text-white py-3 rounded-lg font-semibold transition-colors shadow-md"
+              >
+                Giriş Sayfasına Dön
+              </button>
+              <button
+                onClick={() => {
+                  setApplicationSubmitted(false);
+                  setAuthMode('register');
+                  setFormData({
+                    name: '',
+                    email: '',
+                    password: '',
+                    confirmPassword: '',
+                    phone: ''
+                  });
+                }}
+                className="flex-1 bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 py-3 rounded-lg font-semibold transition-colors"
+              >
+                Yeni Başvuru
+              </button>
+            </div>
+          </div>
+        ) : authMode === 'login' ? (
           <form onSubmit={handleLogin} className="space-y-4">
             <div>
               <label className="block text-gray-700 dark:text-gray-300 font-semibold mb-2 flex items-center gap-2 transition-colors">
@@ -221,45 +286,89 @@ const AuthScreen = ({ setVolunteers, setIsAuthenticated, setCurrentVolunteer, se
               />
             </div>
             <div>
-              <label className="block text-gray-700 dark:text-gray-300 font-semibold mb-2 transition-colors">Telefon</label>
+              <label className="block text-gray-700 dark:text-gray-300 font-semibold mb-2 transition-colors">
+                Telefon <span className="text-red-500">*</span>
+              </label>
               <input 
                 type="tel"
                 value={formData.phone}
-                onChange={(e) => setFormData({...formData, phone: e.target.value})}
+                onChange={(e) => {
+                  // Sadece rakam ve boşluk bırak
+                  const value = e.target.value.replace(/[^\d\s]/g, '');
+                  setFormData({...formData, phone: value});
+                }}
                 className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors"
-                placeholder="05XX XXX XX XX"
+                placeholder="0555 000 00 00"
                 required
+                maxLength={14}
               />
+              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                11 haneli telefon numarası (örn: 0555 000 00 00)
+              </p>
             </div>
             <div>
-              <label className="block text-gray-700 dark:text-gray-300 font-semibold mb-2 transition-colors">Şifre</label>
+              <label className="block text-gray-700 dark:text-gray-300 font-semibold mb-2 transition-colors">
+                Şifre <span className="text-red-500">*</span>
+              </label>
               <input 
                 type="password"
                 value={formData.password}
                 onChange={(e) => setFormData({...formData, password: e.target.value})}
-                className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors"
+                className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 transition-colors ${
+                  formData.password.length > 0 && formData.password.length < 6
+                    ? 'border-red-300 dark:border-red-600 bg-red-50 dark:bg-red-900/20'
+                    : 'border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700'
+                } text-gray-900 dark:text-gray-100 focus:ring-blue-500`}
                 placeholder="En az 6 karakter"
                 required
+                minLength={6}
               />
+              <div className="mt-1">
+                {formData.password.length > 0 && formData.password.length < 6 && (
+                  <p className="text-xs text-red-500">Şifre en az 6 karakter olmalıdır</p>
+                )}
+                {formData.password.length >= 6 && (
+                  <p className="text-xs text-green-500">✓ Şifre uygun</p>
+                )}
+              </div>
             </div>
             <div>
-              <label className="block text-gray-700 dark:text-gray-300 font-semibold mb-2 transition-colors">Şifre Tekrar</label>
+              <label className="block text-gray-700 dark:text-gray-300 font-semibold mb-2 transition-colors">
+                Şifre Tekrar <span className="text-red-500">*</span>
+              </label>
               <input 
                 type="password"
                 value={formData.confirmPassword}
                 onChange={(e) => setFormData({...formData, confirmPassword: e.target.value})}
-                className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors"
+                className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 transition-colors ${
+                  formData.confirmPassword.length > 0 && formData.password !== formData.confirmPassword
+                    ? 'border-red-300 dark:border-red-600 bg-red-50 dark:bg-red-900/20'
+                    : formData.confirmPassword.length > 0 && formData.password === formData.confirmPassword
+                    ? 'border-green-300 dark:border-green-600 bg-green-50 dark:bg-green-900/20'
+                    : 'border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700'
+                } text-gray-900 dark:text-gray-100 focus:ring-blue-500`}
                 placeholder="Şifrenizi tekrar girin"
                 required
               />
+              <div className="mt-1">
+                {formData.confirmPassword.length > 0 && formData.password !== formData.confirmPassword && (
+                  <p className="text-xs text-red-500">Şifreler eşleşmiyor</p>
+                )}
+                {formData.confirmPassword.length > 0 && formData.password === formData.confirmPassword && formData.password.length >= 6 && (
+                  <p className="text-xs text-green-500">✓ Şifreler eşleşiyor</p>
+                )}
+              </div>
             </div>
             <button 
               type="submit"
               disabled={loading}
               className="w-full bg-purple-500 hover:bg-purple-600 disabled:opacity-50 disabled:cursor-not-allowed text-white py-4 rounded-lg font-bold text-lg transition-colors"
             >
-              {loading ? 'Kayıt yapılıyor...' : 'Kayıt Ol'}
+              {loading ? 'Başvuru gönderiliyor...' : 'Başvuru Gönder'}
             </button>
+            <p className="text-xs text-center text-gray-500 dark:text-gray-400 mt-2">
+              Başvurunuz admin tarafından incelendikten sonra email ile bilgilendirileceksiniz.
+            </p>
           </form>
         )}
 

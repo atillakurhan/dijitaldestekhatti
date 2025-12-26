@@ -39,6 +39,8 @@ export type Volunteer = {
   lastActive?: string;
   skills?: Skill[]; // Yetkinlikler
   availabilityStatus?: AvailabilityStatus; // Müsaitlik durumu
+  isApproved?: boolean; // Onay durumu
+  isAdmin?: boolean; // Admin yetkisi
 };
 
 export type Announcement = {

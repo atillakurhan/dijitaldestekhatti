@@ -47,10 +47,20 @@ const VolunteerDashboardPage = () => {
           setRequests(requestsData);
           
           // API'den gelen güncel volunteer bilgisini kullan
+          // Ancak auth'dan gelen isAdmin bilgisini koru (volunteers listesi sadece onaylanmışları içerir)
           const updatedVolunteer = volunteersData.find(v => v.id === auth.id);
           if (updatedVolunteer) {
-            setCurrentVolunteer(updatedVolunteer);
-            await saveAuth(updatedVolunteer);
+            // isAdmin bilgisini auth'dan al (çünkü volunteers listesi admin bilgisini içermeyebilir)
+            const finalVolunteer = {
+              ...updatedVolunteer,
+              isAdmin: auth.isAdmin || updatedVolunteer.isAdmin || 0,
+              isApproved: auth.isApproved || updatedVolunteer.isApproved || 0
+            };
+            setCurrentVolunteer(finalVolunteer);
+            await saveAuth(finalVolunteer);
+          } else {
+            // Eğer volunteers listesinde yoksa (admin olabilir), auth bilgisini kullan
+            setCurrentVolunteer(auth);
           }
         } catch (dataError) {
           // Data yüklenemese bile auth başarılı, sayfayı göster
@@ -108,4 +118,3 @@ const VolunteerDashboardPage = () => {
 };
 
 export default VolunteerDashboardPage;
-

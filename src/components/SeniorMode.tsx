@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import AnnouncementView from './AnnouncementView';
 import FeedbackForm from './FeedbackForm';
 import { useTheme } from '../contexts/ThemeContext';
+import VoiceAssistant from './VoiceAssistant';
 
 interface SeniorModeProps {
   setUserMode: (mode: string) => void;
@@ -134,6 +135,9 @@ const SeniorMode = ({
           }}
         />
       )}
+
+      {/* Sesli Asistan */}
+      <VoiceAssistant />
     </div>
   </div>
   );

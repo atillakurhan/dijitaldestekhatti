@@ -170,9 +170,9 @@ const seed = () => {
           const skillsJson = JSON.stringify(vol.skills);
           
           db.run(
-            `INSERT INTO volunteers (name, email, password, phone, isActive, skills, availabilityStatus) 
-             VALUES (?, ?, ?, ?, ?, ?, ?)`,
-            [vol.name, vol.email, defaultPassword, vol.phone, 1, skillsJson, vol.status],
+            `INSERT INTO volunteers (name, email, password, phone, isActive, skills, availabilityStatus, isApproved, isAdmin) 
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            [vol.name, vol.email, defaultPassword, vol.phone, 1, skillsJson, vol.status, 1, 0],
             function(err) {
               if (err) {
                 // UNIQUE constraint hatası normal, diğer hatalar sessizce yok sayılıyor

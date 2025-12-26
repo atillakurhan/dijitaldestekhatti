@@ -123,7 +123,11 @@ db.serialize(() => {
     lastActive TEXT,
     skills TEXT, -- JSON array olarak saklanacak
     availabilityStatus TEXT DEFAULT 'offline',
-    createdAt TEXT DEFAULT CURRENT_TIMESTAMP
+    isApproved INTEGER DEFAULT 0,
+    isAdmin INTEGER DEFAULT 0,
+    createdAt TEXT DEFAULT CURRENT_TIMESTAMP,
+    approvedAt TEXT,
+    approvedBy INTEGER
   )`);
   
   // Mevcut tabloya kolonlar ekle (eğer yoksa)
@@ -131,6 +135,21 @@ db.serialize(() => {
     // Kolon zaten varsa hata alırız, bu normal
   });
   db.run(`ALTER TABLE volunteers ADD COLUMN availabilityStatus TEXT DEFAULT 'offline'`, (err) => {
+    // Kolon zaten varsa hata alırız, bu normal
+  });
+  db.run(`ALTER TABLE volunteers ADD COLUMN isApproved INTEGER DEFAULT 0`, (err) => {
+    // Kolon zaten varsa hata alırız, bu normal
+  });
+  db.run(`ALTER TABLE volunteers ADD COLUMN isAdmin INTEGER DEFAULT 0`, (err) => {
+    // Kolon zaten varsa hata alırız, bu normal
+  });
+  db.run(`ALTER TABLE volunteers ADD COLUMN approvedAt TEXT`, (err) => {
+    // Kolon zaten varsa hata alırız, bu normal
+  });
+  db.run(`ALTER TABLE volunteers ADD COLUMN approvedBy INTEGER`, (err) => {
+    // Kolon zaten varsa hata alırız, bu normal
+  });
+  db.run(`ALTER TABLE volunteers ADD COLUMN createdAt TEXT DEFAULT CURRENT_TIMESTAMP`, (err) => {
     // Kolon zaten varsa hata alırız, bu normal
   });
 
@@ -187,20 +206,37 @@ db.serialize(() => {
     }
     if (row.count === 0) {
       const defaultPassword = hashPassword('ornek-sifre');
-      db.run(`INSERT INTO volunteers (name, email, password, phone, isActive) VALUES 
-        ('Mehmet Demir', 'mehmet@example.com', ?, '0555 000 00 00', 1),
-        ('Ayşe Kaya', 'ayse@example.com', ?, '0555 000 00 00', 1)`, 
-        [defaultPassword, defaultPassword]
+      // İlk kullanıcıyı admin ve onaylı olarak oluştur
+      db.run(`INSERT INTO volunteers (name, email, password, phone, isActive, isApproved, isAdmin) VALUES 
+        ('Admin', 'admin@example.com', ?, '0555 000 00 00', 1, 1, 1),
+        ('Mehmet Demir', 'mehmet@example.com', ?, '0555 000 00 00', 1, 1, 0),
+        ('Ayşe Kaya', 'ayse@example.com', ?, '0555 000 00 00', 1, 1, 0)`, 
+        [defaultPassword, defaultPassword, defaultPassword]
       );
+    } else {
+      // Mevcut kullanıcılar varsa, admin@example.com'u admin yap (eğer yoksa)
+      db.get("SELECT id FROM volunteers WHERE email = 'admin@example.com'", (err, adminRow) => {
+        if (!err && !adminRow) {
+          // Admin kullanıcısı yoksa oluştur
+          const defaultPassword = hashPassword('ornek-sifre');
+          db.run(`INSERT INTO volunteers (name, email, password, phone, isActive, isApproved, isAdmin) VALUES 
+            ('Admin', 'admin@example.com', ?, '0555 000 00 00', 1, 1, 1)`, 
+            [defaultPassword]
+          );
+        } else if (!err && adminRow) {
+          // Admin kullanıcısı varsa admin yetkisi ver
+          db.run("UPDATE volunteers SET isAdmin = 1, isApproved = 1 WHERE email = 'admin@example.com'");
+        }
+      });
     }
   });
 });
 
 // ========== VOLUNTEERS API ==========
 
-// Tüm gönüllüleri getir
+// Tüm gönüllüleri getir (sadece onaylanmış olanlar)
 app.get('/api/volunteers', (req, res) => {
-  db.all("SELECT id, name, email, phone, isActive, lastActive, skills, availabilityStatus FROM volunteers", (err, rows) => {
+  db.all("SELECT id, name, email, phone, isActive, lastActive, skills, availabilityStatus, isApproved, isAdmin FROM volunteers WHERE isApproved = 1", (err, rows) => {
     if (err) {
       res.status(500).json({ error: err.message });
       return;
@@ -230,12 +266,12 @@ app.post('/api/volunteers', (req, res) => {
       return;
     }
     
-    // Email yoksa kayıt yap
+    // Email yoksa başvuru yap (isApproved = 0)
     const hashedPassword = hashPassword(password);
     
     db.run(
-      "INSERT INTO volunteers (name, email, password, phone, isActive, availabilityStatus) VALUES (?, ?, ?, ?, ?, ?)",
-      [name, email, hashedPassword, phone, 1, 'offline'],
+      "INSERT INTO volunteers (name, email, password, phone, isActive, availabilityStatus, isApproved, isAdmin, createdAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))",
+      [name, email, hashedPassword, phone, 0, 'offline', 0, 0],
       function(err) {
         if (err) {
           // UNIQUE constraint hatası için özel mesaj
@@ -246,18 +282,11 @@ app.post('/api/volunteers', (req, res) => {
           }
           return;
         }
-        // Yeni oluşturulan gönüllüyü tam bilgileriyle döndür
-        db.get("SELECT id, name, email, phone, isActive, lastActive, skills, availabilityStatus FROM volunteers WHERE id = ?", [this.lastID], (err, row) => {
-          if (err) {
-            res.status(500).json({ error: err.message });
-            return;
-          }
-          const volunteer = {
-            ...row,
-            skills: row.skills ? JSON.parse(row.skills) : [],
-            availabilityStatus: row.availabilityStatus || 'offline'
-          };
-          res.json(volunteer);
+        // Başvuru başarılı mesajı döndür (otomatik giriş yapma)
+        res.json({ 
+          success: true, 
+          message: 'Başvurunuz alındı! Admin onayından sonra email ile bilgilendirileceksiniz.',
+          id: this.lastID
         });
       }
     );
@@ -279,6 +308,12 @@ app.post('/api/volunteers/login', (req, res) => {
     }
     
     if (verifyPassword(password, row.password)) {
+      // Onay kontrolü (admin'ler için onay kontrolü yok)
+      if (row.isApproved !== 1 && row.isAdmin !== 1) {
+        res.status(403).json({ error: 'Hesabınız henüz onaylanmamış. Lütfen admin onayı bekleyin. Onaylandıktan sonra email ile bilgilendirileceksiniz.' });
+        return;
+      }
+      
       // Son aktif zamanı güncelle
       db.run("UPDATE volunteers SET lastActive = datetime('now'), isActive = 1 WHERE id = ?", [row.id]);
       
@@ -286,6 +321,9 @@ app.post('/api/volunteers/login', (req, res) => {
       // Skills ve availabilityStatus'u parse et
       volunteer.skills = volunteer.skills ? JSON.parse(volunteer.skills) : [];
       volunteer.availabilityStatus = volunteer.availabilityStatus || 'offline';
+      // isAdmin ve isApproved bilgilerini ekle
+      volunteer.isAdmin = row.isAdmin || 0;
+      volunteer.isApproved = row.isApproved || 0;
       
       // JWT Token oluştur (güvenli, imzalı token)
       const tokenPayload = {
@@ -351,7 +389,7 @@ app.get('/api/volunteers/me', (req, res) => {
     const decoded = jwt.verify(token, JWT_SECRET);
     
     // Token'dan alınan ID ile veritabanından volunteer bilgisini getir
-    db.get("SELECT id, name, email, phone, isActive, lastActive, skills, availabilityStatus FROM volunteers WHERE id = ?", [decoded.id], (err, row) => {
+    db.get("SELECT id, name, email, phone, isActive, lastActive, skills, availabilityStatus, isApproved, isAdmin FROM volunteers WHERE id = ?", [decoded.id], (err, row) => {
       if (err) {
         res.status(500).json({ error: err.message });
         return;
@@ -683,6 +721,424 @@ app.get('/', (req, res) => {
     message: 'Digital Support API Server',
     status: 'running',
     version: '1.0.0'
+  });
+});
+
+// ========== ADMIN API ==========
+
+// Admin kontrolü middleware
+const checkAdmin = (req, res, next) => {
+  const token = req.cookies.volunteer_auth;
+  
+  if (!token) {
+    res.status(401).json({ error: 'Giriş yapmanız gerekiyor' });
+    return;
+  }
+  
+  try {
+    const decoded = jwt.verify(token, JWT_SECRET);
+    
+    // Admin kontrolü
+    db.get("SELECT isAdmin FROM volunteers WHERE id = ?", [decoded.id], (err, row) => {
+      if (err || !row || row.isAdmin !== 1) {
+        res.status(403).json({ error: 'Admin yetkisi gerekli' });
+        return;
+      }
+      req.user = decoded;
+      next();
+    });
+  } catch (error) {
+    res.status(401).json({ error: 'Geçersiz token' });
+  }
+};
+
+// Bekleyen başvuruları getir
+app.get('/api/admin/pending-volunteers', checkAdmin, (req, res) => {
+  db.all(`
+    SELECT id, name, email, phone, 
+           COALESCE(createdAt, datetime('now')) as createdAt,
+           skills
+    FROM volunteers 
+    WHERE (isApproved = 0 OR isApproved IS NULL)
+      AND email NOT LIKE '%@example.com'
+    ORDER BY COALESCE(createdAt, datetime('now')) DESC
+  `, (err, rows) => {
+    if (err) {
+      res.status(500).json({ error: err.message });
+      return;
+    }
+    const volunteers = rows.map(row => ({
+      ...row,
+      skills: row.skills ? JSON.parse(row.skills) : [],
+      createdAt: row.createdAt || new Date().toISOString()
+    }));
+    res.json(volunteers);
+  });
+});
+
+// Gönüllüyü onayla
+app.post('/api/admin/approve-volunteer/:id', checkAdmin, async (req, res) => {
+  const { id } = req.params;
+  const adminId = req.user.id;
+  
+  // Gönüllüyü getir
+  db.get("SELECT * FROM volunteers WHERE id = ?", [id], async (err, volunteer) => {
+    if (err) {
+      res.status(500).json({ error: err.message });
+      return;
+    }
+    
+    if (!volunteer) {
+      res.status(404).json({ error: 'Gönüllü bulunamadı' });
+      return;
+    }
+    
+    if (volunteer.isApproved === 1) {
+      res.status(400).json({ error: 'Bu gönüllü zaten onaylanmış' });
+      return;
+    }
+    
+    // Onayla
+    db.run(
+      "UPDATE volunteers SET isApproved = 1, approvedAt = datetime('now'), approvedBy = ?, isActive = 1 WHERE id = ?",
+      [adminId, id],
+      async function(updateErr) {
+        if (updateErr) {
+          res.status(500).json({ error: updateErr.message });
+          return;
+        }
+        
+        // Email gönder
+        try {
+          const { sendApprovalEmail } = await import('./utils/email.js');
+          const emailResult = await sendApprovalEmail(volunteer.email, volunteer.name);
+          
+          res.json({ 
+            success: true, 
+            message: 'Gönüllü onaylandı',
+            emailSent: emailResult.success
+          });
+        } catch (emailError) {
+          // Email gönderilemese bile onay işlemi başarılı
+          console.error('Email gönderme hatası:', emailError);
+          res.json({ 
+            success: true, 
+            message: 'Gönüllü onaylandı (email gönderilemedi)',
+            emailSent: false
+          });
+        }
+      }
+    );
+  });
+});
+
+// Gönüllüyü reddet
+app.post('/api/admin/reject-volunteer/:id', checkAdmin, async (req, res) => {
+  const { id } = req.params;
+  const { reason } = req.body;
+  
+  // Gönüllüyü getir
+  db.get("SELECT * FROM volunteers WHERE id = ?", [id], async (err, volunteer) => {
+    if (err) {
+      res.status(500).json({ error: err.message });
+      return;
+    }
+    
+    if (!volunteer) {
+      res.status(404).json({ error: 'Gönüllü bulunamadı' });
+      return;
+    }
+    
+    // Gönüllüyü sil (veya isApproved = -1 olarak işaretle)
+    db.run("DELETE FROM volunteers WHERE id = ?", [id], async function(deleteErr) {
+      if (deleteErr) {
+        res.status(500).json({ error: deleteErr.message });
+        return;
+      }
+      
+      // Red emaili gönder (opsiyonel)
+      try {
+        const { sendRejectionEmail } = await import('./utils/email.js');
+        await sendRejectionEmail(volunteer.email, volunteer.name, reason);
+      } catch (emailError) {
+        console.error('Email gönderme hatası:', emailError);
+      }
+      
+      res.json({ success: true, message: 'Başvuru reddedildi' });
+    });
+  });
+});
+
+// Tüm gönüllüleri getir (admin için - onaylanmamışlar dahil)
+app.get('/api/admin/all-volunteers', checkAdmin, (req, res) => {
+  db.all(`
+    SELECT id, name, email, phone, isActive, lastActive, skills, availabilityStatus, 
+           isApproved, isAdmin, createdAt, approvedAt, approvedBy
+    FROM volunteers 
+    ORDER BY createdAt DESC
+  `, (err, rows) => {
+    if (err) {
+      res.status(500).json({ error: err.message });
+      return;
+    }
+    const volunteers = rows.map(row => ({
+      ...row,
+      skills: row.skills ? JSON.parse(row.skills) : [],
+      availabilityStatus: row.availabilityStatus || 'offline'
+    }));
+    res.json(volunteers);
+  });
+});
+
+// Gönüllüye admin yetkisi ver/kaldır
+app.post('/api/admin/toggle-admin/:id', checkAdmin, (req, res) => {
+  const { id } = req.params;
+  const { isAdmin } = req.body;
+  
+  // Kendi kendine admin yetkisini kaldırmayı engelle
+  if (req.user.id === parseInt(id)) {
+    res.status(400).json({ error: 'Kendi admin yetkinizi kaldıramazsınız' });
+    return;
+  }
+  
+  db.run(
+    "UPDATE volunteers SET isAdmin = ? WHERE id = ?",
+    [isAdmin ? 1 : 0, id],
+    function(err) {
+      if (err) {
+        res.status(500).json({ error: err.message });
+        return;
+      }
+      if (this.changes === 0) {
+        res.status(404).json({ error: 'Gönüllü bulunamadı' });
+        return;
+      }
+      res.json({ 
+        success: true, 
+        message: isAdmin 
+          ? 'Admin yetkisi verildi' 
+          : 'Admin yetkisi kaldırıldı' 
+      });
+    }
+  );
+});
+
+// Admin Dashboard İstatistikleri
+app.get('/api/admin/stats', checkAdmin, (req, res) => {
+  const { period = 'month' } = req.query; // day, week, month
+  
+  // Tarih aralığını hesapla
+  let dateFilter = '';
+  if (period === 'day') {
+    dateFilter = "datetime('now', '-1 day')";
+  } else if (period === 'week') {
+    dateFilter = "datetime('now', '-7 days')";
+  } else {
+    dateFilter = "datetime('now', '-30 days')";
+  }
+  
+  // SQL injection koruması için dateFilter'i doğrudan kullanacağız (güvenli çünkü kontrol edilmiş değerler)
+  
+  // Genel istatistikler
+  const stats = {
+    period,
+    summary: {},
+    requests: {
+      byStatus: [],
+      byType: [],
+      byPriority: [],
+      daily: [],
+      byCity: []
+    },
+    volunteers: {
+      total: 0,
+      active: 0,
+      pending: 0,
+      byStatus: [],
+      topPerformers: []
+    }
+  };
+  
+  // Tüm istatistikleri topla
+  db.serialize(() => {
+    // Genel özet
+    db.get(`
+      SELECT 
+        COUNT(*) as totalRequests,
+        SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END) as pendingRequests,
+        SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) as completedRequests,
+        SUM(CASE WHEN status = 'in_progress' THEN 1 ELSE 0 END) as inProgressRequests,
+        SUM(CASE WHEN priority = 'high' THEN 1 ELSE 0 END) as highPriorityRequests
+      FROM requests
+      WHERE createdAt >= ${dateFilter}
+    `, (err, row) => {
+      if (err) {
+        res.status(500).json({ error: err.message });
+        return;
+      }
+      stats.summary = {
+        totalRequests: row.totalRequests || 0,
+        pendingRequests: row.pendingRequests || 0,
+        completedRequests: row.completedRequests || 0,
+        inProgressRequests: row.inProgressRequests || 0,
+        highPriorityRequests: row.highPriorityRequests || 0
+      };
+      
+      // Talepler duruma göre
+      db.all(`
+        SELECT status, COUNT(*) as count
+        FROM requests
+        WHERE createdAt >= ${dateFilter}
+        GROUP BY status
+      `, (err, rows) => {
+        if (!err) {
+          stats.requests.byStatus = rows.map(r => ({
+            name: r.status === 'pending' ? 'Bekliyor' : 
+                  r.status === 'in_progress' ? 'Devam Ediyor' :
+                  r.status === 'completed' ? 'Tamamlandı' : 'İptal',
+            value: r.count
+          }));
+        }
+        
+        // Talepler tipe göre
+        db.all(`
+          SELECT type, COUNT(*) as count
+          FROM requests
+          WHERE createdAt >= ${dateFilter}
+          GROUP BY type
+        `, (err, rows) => {
+          if (!err) {
+            stats.requests.byType = rows.map(r => ({
+              name: r.type === 'technical' ? 'Teknik Destek' :
+                    r.type === 'psychosocial' ? 'Psikososyal' :
+                    r.type === 'volunteer' ? 'Gönüllü Yardımı' :
+                    r.type === 'health' ? 'Sağlık' :
+                    r.type === 'appointment' ? 'Randevu' : r.type,
+              value: r.count
+            }));
+          }
+          
+          // Talepler önceliğe göre
+          db.all(`
+            SELECT priority, COUNT(*) as count
+            FROM requests
+            WHERE createdAt >= ${dateFilter}
+            GROUP BY priority
+          `, (err, rows) => {
+            if (!err) {
+              stats.requests.byPriority = rows.map(r => ({
+                name: r.priority === 'high' ? 'Yüksek' :
+                      r.priority === 'medium' ? 'Orta' : 'Düşük',
+                value: r.count
+              }));
+            }
+            
+            // Günlük talep sayıları
+            db.all(`
+              SELECT 
+                DATE(createdAt) as date,
+                COUNT(*) as count
+              FROM requests
+              WHERE createdAt >= ${dateFilter}
+              GROUP BY DATE(createdAt)
+              ORDER BY date ASC
+            `, (err, rows) => {
+              if (!err) {
+                stats.requests.daily = rows.map(r => ({
+                  date: r.date,
+                  count: r.count
+                }));
+              }
+              
+              // Şehirlere göre talepler
+              db.all(`
+                SELECT city, COUNT(*) as count
+                FROM requests
+                WHERE createdAt >= ${dateFilter} AND city IS NOT NULL AND city != ''
+                GROUP BY city
+                ORDER BY count DESC
+                LIMIT 10
+              `, (err, rows) => {
+                if (!err) {
+                  stats.requests.byCity = rows.map(r => ({
+                    name: r.city,
+                    value: r.count
+                  }));
+                }
+                
+                // Gönüllü istatistikleri
+                db.get(`
+                  SELECT 
+                    COUNT(*) as total,
+                    SUM(CASE WHEN isActive = 1 THEN 1 ELSE 0 END) as active,
+                    SUM(CASE WHEN isApproved = 0 OR isApproved IS NULL THEN 1 ELSE 0 END) as pending
+                  FROM volunteers
+                `, (err, row) => {
+                  if (!err) {
+                    stats.volunteers.total = row.total || 0;
+                    stats.volunteers.active = row.active || 0;
+                    stats.volunteers.pending = row.pending || 0;
+                  }
+                  
+                  // Gönüllü durumları
+                  db.all(`
+                    SELECT 
+                      CASE 
+                        WHEN isApproved = 0 OR isApproved IS NULL THEN 'pending'
+                        WHEN isActive = 0 THEN 'inactive'
+                        WHEN availabilityStatus = 'available' THEN 'available'
+                        WHEN availabilityStatus = 'busy' THEN 'busy'
+                        ELSE 'offline'
+                      END as status,
+                      COUNT(*) as count
+                    FROM volunteers
+                    GROUP BY status
+                  `, (err, rows) => {
+                    if (!err) {
+                      stats.volunteers.byStatus = rows.map(r => ({
+                        name: r.status === 'pending' ? 'Bekliyor' :
+                              r.status === 'available' ? 'Müsait' :
+                              r.status === 'busy' ? 'Meşgul' :
+                              r.status === 'inactive' ? 'Pasif' : 'Çevrimdışı',
+                        value: r.count
+                      }));
+                    }
+                    
+                    // En aktif gönüllüler
+                    db.all(`
+                      SELECT 
+                        v.id,
+                        v.name,
+                        v.email,
+                        COUNT(r.id) as requestCount,
+                        SUM(CASE WHEN r.status = 'completed' THEN 1 ELSE 0 END) as completedCount
+                      FROM volunteers v
+                      LEFT JOIN requests r ON r.assignedTo = v.id AND r.createdAt >= ${dateFilter}
+                      WHERE v.isApproved = 1
+                      GROUP BY v.id, v.name, v.email
+                      ORDER BY requestCount DESC, completedCount DESC
+                      LIMIT 10
+                    `, (err, rows) => {
+                      if (!err) {
+                        stats.volunteers.topPerformers = rows.map(r => ({
+                          id: r.id,
+                          name: r.name,
+                          email: r.email,
+                          totalRequests: r.requestCount || 0,
+                          completedRequests: r.completedCount || 0
+                        }));
+                      }
+                      
+                      res.json(stats);
+                    });
+                  });
+                });
+              });
+            });
+          });
+        });
+      });
+    });
   });
 });
 

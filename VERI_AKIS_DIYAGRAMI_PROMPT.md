@@ -530,3 +530,6 @@ Her veri deposu için:
 5. **Hata Yönetimi**: Her süreçte hata durumları için alternatif akışlar gösterilmeli
 
 
+
+
+

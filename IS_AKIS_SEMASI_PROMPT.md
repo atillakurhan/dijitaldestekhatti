@@ -339,3 +339,6 @@ Lütfen aşağıdaki formatlarda görsel iş akış şemaları oluştur:
 - API çağrıları ve veritabanı işlemleri işaretlenmeli
 
 
+
+
+

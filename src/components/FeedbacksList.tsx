@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { MessageSquare, Star, Trash2, User, Phone } from 'lucide-react';
 import { Feedback, getFeedbacks, deleteFeedback } from '../utils/feedbacks';
 
@@ -7,6 +8,7 @@ interface FeedbacksListProps {
 }
 
 const FeedbacksList = ({ isAdmin = false }: FeedbacksListProps) => {
+  const { t } = useTranslation();
   const [feedbacks, setFeedbacks] = useState<Feedback[]>([]);
   const [loading, setLoading] = useState(true);
   const [deleteConfirmId, setDeleteConfirmId] = useState<number | null>(null);
@@ -33,7 +35,7 @@ const FeedbacksList = ({ isAdmin = false }: FeedbacksListProps) => {
       setFeedbacks(feedbacks.filter(f => f.id !== id));
       setDeleteConfirmId(null);
     } catch (error) {
-      alert('Geri bildirim silinirken bir hata oluştu.');
+      alert(t('feedbacksList.deleteError'));
     }
   };
 
@@ -53,24 +55,24 @@ const FeedbacksList = ({ isAdmin = false }: FeedbacksListProps) => {
       <div className="flex items-center justify-between mb-6">
         <h2 className="text-xl md:text-2xl font-bold dark:text-gray-100 flex items-center gap-2">
           <MessageSquare size={24} className="text-blue-600 dark:text-blue-400" />
-          Geri Bildirimler
+          {t('feedbacksList.title')}
         </h2>
         <button
           onClick={loadFeedbacks}
           className="text-sm text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300"
         >
-          Yenile
+          {t('feedbacksList.refresh')}
         </button>
       </div>
 
       {loading ? (
         <div className="text-center py-12 text-gray-500 dark:text-gray-400">
-          <p>Yükleniyor...</p>
+          <p>{t('common.loading')}</p>
         </div>
       ) : feedbacks.length === 0 ? (
         <div className="text-center py-12 text-gray-500 dark:text-gray-400">
           <MessageSquare size={48} className="mx-auto mb-4 opacity-50" />
-          <p className="text-lg">Henüz geri bildirim bulunmamaktadır.</p>
+          <p className="text-lg">{t('feedbacksList.noFeedbacks')}</p>
         </div>
       ) : (
         <div className="space-y-4">
@@ -83,7 +85,7 @@ const FeedbacksList = ({ isAdmin = false }: FeedbacksListProps) => {
                 <button
                   onClick={() => setDeleteConfirmId(feedback.id)}
                   className="absolute top-2 right-2 p-2 text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/30 rounded-lg transition-colors"
-                  title="Geri Bildirimi Sil"
+                  title={t('feedbacksList.deleteConfirm')}
                 >
                   <Trash2 size={18} />
                 </button>
@@ -92,19 +94,19 @@ const FeedbacksList = ({ isAdmin = false }: FeedbacksListProps) => {
               {deleteConfirmId === feedback.id && (
                 <div className="absolute inset-0 bg-white dark:bg-gray-800 bg-opacity-95 dark:bg-opacity-95 rounded-lg flex items-center justify-center z-10 p-4">
                   <div className="text-center">
-                    <p className="font-semibold mb-3 dark:text-gray-200">Bu geri bildirimi silmek istediğinize emin misiniz?</p>
+                    <p className="font-semibold mb-3 dark:text-gray-200">{t('feedbacksList.deleteConfirmMessage')}</p>
                     <div className="flex gap-3">
                       <button
                         onClick={() => handleDelete(feedback.id!)}
                         className="px-4 py-2 bg-red-500 hover:bg-red-600 text-white rounded-lg font-semibold transition-colors"
                       >
-                        Evet, Sil
+                        {t('feedbacksList.deleteYes')}
                       </button>
                       <button
                         onClick={() => setDeleteConfirmId(null)}
                         className="px-4 py-2 bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 rounded-lg font-semibold transition-colors"
                       >
-                        İptal
+                        {t('common.cancel')}
                       </button>
                     </div>
                   </div>

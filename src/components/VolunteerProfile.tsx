@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { User, X, Save, CheckCircle, Clock, AlertCircle } from 'lucide-react';
 import { Volunteer, Skill, AvailabilityStatus } from '../types';
 import { volunteersApi } from '../utils/api';
@@ -9,24 +10,17 @@ interface VolunteerProfileProps {
   onClose: () => void;
 }
 
-const skillLabels: Record<Skill, string> = {
-  first_aid: 'İlk Yardım',
-  psychology: 'Psikoloji',
-  technical_repair: 'Teknik Tamir',
-  cooking: 'Yemek Yapma',
-  shopping: 'Alışveriş',
-  transportation: 'Ulaşım',
-  companionship: 'Arkadaşlık',
-  other: 'Diğer'
-};
-
-const availabilityLabels: Record<AvailabilityStatus, string> = {
-  available: 'Şu an sahadayım',
-  busy: 'Meşgulüm',
-  offline: 'Çevrimdışı'
-};
-
 const VolunteerProfile = ({ volunteer, onUpdate, onClose }: VolunteerProfileProps) => {
+  const { t } = useTranslation();
+
+  const getSkillLabel = (skill: Skill) => t(`volunteerProfile.skill_${skill}`);
+  const availabilityKeys: Record<AvailabilityStatus, string> = {
+    available: 'availabilityAvailable',
+    busy: 'availabilityBusy',
+    offline: 'availabilityOffline'
+  };
+  const getAvailabilityLabel = (status: AvailabilityStatus) =>
+    t(`volunteerProfile.${availabilityKeys[status]}`);
   const [skills, setSkills] = useState<Skill[]>(volunteer.skills || []);
   const [availabilityStatus, setAvailabilityStatus] = useState<AvailabilityStatus>(
     volunteer.availabilityStatus || 'offline'
@@ -51,7 +45,7 @@ const VolunteerProfile = ({ volunteer, onUpdate, onClose }: VolunteerProfileProp
       onUpdate(updated);
       onClose();
     } catch (error) {
-      alert('Profil güncellenirken bir hata oluştu.');
+      alert(t('volunteerProfile.saveError'));
     } finally {
       setIsSaving(false);
     }
@@ -85,7 +79,7 @@ const VolunteerProfile = ({ volunteer, onUpdate, onClose }: VolunteerProfileProp
         <div className="flex items-center justify-between mb-6">
           <h2 className="text-2xl md:text-3xl font-bold text-gray-800 dark:text-gray-100 flex items-center gap-2">
             <User size={28} className="text-blue-600 dark:text-blue-400" />
-            Profil Yönetimi
+            {t('volunteerProfile.title')}
           </h2>
           <button
             onClick={onClose}
@@ -108,7 +102,7 @@ const VolunteerProfile = ({ volunteer, onUpdate, onClose }: VolunteerProfileProp
           {/* Müsaitlik Durumu */}
           <div>
             <label className="block text-gray-700 dark:text-gray-300 font-semibold mb-3">
-              Müsaitlik Durumu
+              {t('volunteerProfile.availabilityStatus')}
             </label>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               {(['available', 'busy', 'offline'] as AvailabilityStatus[]).map((status) => (
@@ -123,7 +117,7 @@ const VolunteerProfile = ({ volunteer, onUpdate, onClose }: VolunteerProfileProp
                 >
                   <div className="flex items-center gap-2 justify-center mb-2">
                     {getStatusIcon(status)}
-                    <span className="font-semibold dark:text-gray-200">{availabilityLabels[status]}</span>
+                    <span className="font-semibold dark:text-gray-200">{getAvailabilityLabel(status)}</span>
                   </div>
                 </button>
               ))}
@@ -133,10 +127,10 @@ const VolunteerProfile = ({ volunteer, onUpdate, onClose }: VolunteerProfileProp
           {/* Yetkinlikler */}
           <div>
             <label className="block text-gray-700 dark:text-gray-300 font-semibold mb-3">
-              Yetkinlikler
+              {t('volunteerProfile.skills')}
             </label>
             <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-              {(Object.keys(skillLabels) as Skill[]).map((skill) => (
+              {(['first_aid', 'psychology', 'technical_repair', 'cooking', 'shopping', 'transportation', 'companionship', 'other'] as Skill[]).map((skill) => (
                 <label
                   key={skill}
                   className={`flex items-center gap-2 p-3 rounded-lg border-2 cursor-pointer transition-all ${
@@ -151,13 +145,13 @@ const VolunteerProfile = ({ volunteer, onUpdate, onClose }: VolunteerProfileProp
                     onChange={() => handleSkillToggle(skill)}
                     className="w-4 h-4 text-blue-600 dark:text-blue-400 rounded focus:ring-blue-500 dark:focus:ring-blue-400"
                   />
-                  <span className="text-sm font-medium dark:text-gray-200">{skillLabels[skill]}</span>
+                  <span className="text-sm font-medium dark:text-gray-200">{getSkillLabel(skill)}</span>
                 </label>
               ))}
             </div>
             {skills.length === 0 && (
               <p className="text-sm text-gray-500 dark:text-gray-400 mt-2">
-                Lütfen en az bir yetkinlik seçin
+                {t('volunteerProfile.selectAtLeastOneSkill')}
               </p>
             )}
           </div>
@@ -170,13 +164,13 @@ const VolunteerProfile = ({ volunteer, onUpdate, onClose }: VolunteerProfileProp
               className="flex-1 bg-blue-500 hover:bg-blue-600 disabled:bg-gray-300 dark:disabled:bg-gray-600 disabled:cursor-not-allowed text-white py-3 rounded-lg font-semibold transition-colors flex items-center justify-center gap-2"
             >
               <Save size={18} />
-              {isSaving ? 'Kaydediliyor...' : 'Kaydet'}
+              {isSaving ? t('common.saving') : t('common.save')}
             </button>
             <button
               onClick={onClose}
               className="px-6 bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 py-3 rounded-lg font-semibold transition-colors"
             >
-              İptal
+              {t('common.cancel')}
             </button>
           </div>
         </div>

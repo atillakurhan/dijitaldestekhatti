@@ -152,6 +152,9 @@ db.serialize(() => {
   db.run(`ALTER TABLE volunteers ADD COLUMN createdAt TEXT DEFAULT CURRENT_TIMESTAMP`, (err) => {
     // Kolon zaten varsa hata alırız, bu normal
   });
+  db.run(`ALTER TABLE volunteers ADD COLUMN preferredLanguage TEXT DEFAULT 'tr'`, (err) => {
+    // Kolon zaten varsa hata alırız, bu normal
+  });
 
   // Requests tablosu
   db.run(`CREATE TABLE IF NOT EXISTS requests (
@@ -188,6 +191,10 @@ db.serialize(() => {
     createdAt TEXT DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (createdBy) REFERENCES volunteers(id)
   )`);
+
+  // Announcements için çok dilli kolonlar
+  db.run(`ALTER TABLE announcements ADD COLUMN title_en TEXT`, (err) => {});
+  db.run(`ALTER TABLE announcements ADD COLUMN message_en TEXT`, (err) => {});
 
   // Feedbacks tablosu (yaşlılar için geri bildirimler)
   db.run(`CREATE TABLE IF NOT EXISTS feedbacks (
@@ -389,7 +396,7 @@ app.get('/api/volunteers/me', (req, res) => {
     const decoded = jwt.verify(token, JWT_SECRET);
     
     // Token'dan alınan ID ile veritabanından volunteer bilgisini getir
-    db.get("SELECT id, name, email, phone, isActive, lastActive, skills, availabilityStatus, isApproved, isAdmin FROM volunteers WHERE id = ?", [decoded.id], (err, row) => {
+    db.get("SELECT id, name, email, phone, isActive, lastActive, skills, availabilityStatus, isApproved, isAdmin, preferredLanguage FROM volunteers WHERE id = ?", [decoded.id], (err, row) => {
       if (err) {
         res.status(500).json({ error: err.message });
         return;
@@ -409,7 +416,8 @@ app.get('/api/volunteers/me', (req, res) => {
       const volunteer = {
         ...row,
         skills: row.skills ? JSON.parse(row.skills) : [],
-        availabilityStatus: row.availabilityStatus || 'offline'
+        availabilityStatus: row.availabilityStatus || 'offline',
+        preferredLanguage: row.preferredLanguage || 'tr'
       };
       
       res.json(volunteer);
@@ -426,6 +434,36 @@ app.get('/api/volunteers/me', (req, res) => {
     
     // 401 yerine 200 ile null döndür
     res.status(200).json(null);
+  }
+});
+
+// Dil tercihini güncelle (giriş yapmış kullanıcı)
+app.patch('/api/volunteers/me', (req, res) => {
+  const token = req.cookies.volunteer_auth;
+  if (!token) {
+    res.status(401).json({ error: 'Unauthorized' });
+    return;
+  }
+  try {
+    const decoded = jwt.verify(token, JWT_SECRET);
+    const { preferredLanguage } = req.body;
+    if (!preferredLanguage || !['tr', 'en'].includes(preferredLanguage)) {
+      res.status(400).json({ error: 'preferredLanguage must be "tr" or "en"' });
+      return;
+    }
+    db.run('UPDATE volunteers SET preferredLanguage = ? WHERE id = ?', [preferredLanguage, decoded.id], function(err) {
+      if (err) {
+        res.status(500).json({ error: err.message });
+        return;
+      }
+      if (this.changes === 0) {
+        res.status(404).json({ error: 'Volunteer not found' });
+        return;
+      }
+      res.json({ preferredLanguage });
+    });
+  } catch (error) {
+    res.status(401).json({ error: 'Unauthorized' });
   }
 });
 
@@ -592,8 +630,9 @@ app.put('/api/volunteers/:id', (req, res) => {
 
 // ========== ANNOUNCEMENTS API ==========
 
-// Tüm duyuruları getir
+// Tüm duyuruları getir (?lang=tr|en ile dil seçimi)
 app.get('/api/announcements', (req, res) => {
+  const lang = (req.query.lang || 'tr').toString().toLowerCase() === 'en' ? 'en' : 'tr';
   db.all(`
     SELECT a.*, v.name as creatorName
     FROM announcements a
@@ -604,17 +643,22 @@ app.get('/api/announcements', (req, res) => {
       res.status(500).json({ error: err.message });
       return;
     }
-    res.json(rows);
+    const result = rows.map(row => ({
+      ...row,
+      title: lang === 'en' && row.title_en ? row.title_en : (row.title || ''),
+      message: lang === 'en' && row.message_en ? row.message_en : (row.message || '')
+    }));
+    res.json(result);
   });
 });
 
-// Duyuru oluştur
+// Duyuru oluştur (title_en, message_en isteğe bağlı)
 app.post('/api/announcements', (req, res) => {
-  const { title, message, priority, createdBy } = req.body;
+  const { title, message, priority, createdBy, title_en, message_en } = req.body;
   
   db.run(
-    "INSERT INTO announcements (title, message, priority, createdBy) VALUES (?, ?, ?, ?)",
-    [title, message, priority || 'normal', createdBy],
+    "INSERT INTO announcements (title, message, priority, createdBy, title_en, message_en) VALUES (?, ?, ?, ?, ?, ?)",
+    [title, message, priority || 'normal', createdBy, title_en || null, message_en || null],
     function(err) {
       if (err) {
         res.status(400).json({ error: err.message });
@@ -631,14 +675,14 @@ app.post('/api/announcements', (req, res) => {
   );
 });
 
-// Duyuru güncelle
+// Duyuru güncelle (title_en, message_en isteğe bağlı)
 app.put('/api/announcements/:id', (req, res) => {
   const { id } = req.params;
-  const { title, message, priority } = req.body;
+  const { title, message, priority, title_en, message_en } = req.body;
   
   db.run(
-    "UPDATE announcements SET title = ?, message = ?, priority = ? WHERE id = ?",
-    [title, message, priority, id],
+    "UPDATE announcements SET title = ?, message = ?, priority = ?, title_en = COALESCE(?, title_en), message_en = COALESCE(?, message_en) WHERE id = ?",
+    [title, message, priority, title_en !== undefined ? title_en : null, message_en !== undefined ? message_en : null, id],
     function(err) {
       if (err) {
         res.status(400).json({ error: err.message });

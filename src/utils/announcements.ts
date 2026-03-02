@@ -4,9 +4,9 @@ import { announcementsApi } from './api';
 // Cache için
 let announcementsCache: Announcement[] | null = null;
 
-export const getAnnouncements = async (): Promise<Announcement[]> => {
+export const getAnnouncements = async (lang?: 'tr' | 'en'): Promise<Announcement[]> => {
   try {
-    const announcements = await announcementsApi.getAll();
+    const announcements = await announcementsApi.getAll(lang);
     announcementsCache = announcements;
     return announcements;
   } catch (error) {

@@ -33,14 +33,17 @@ export type Volunteer = {
   id: number;
   name: string;
   email: string;
-  password: string;
+  password?: string;
   phone?: string;
   isActive?: boolean;
   lastActive?: string;
-  skills?: Skill[]; // Yetkinlikler
-  availabilityStatus?: AvailabilityStatus; // Müsaitlik durumu
-  isApproved?: boolean; // Onay durumu
-  isAdmin?: boolean; // Admin yetkisi
+  skills?: Skill[];
+  availabilityStatus?: AvailabilityStatus;
+  /** API may return 0/1 from SQLite */
+  isApproved?: boolean | number;
+  /** API may return 0/1 from SQLite */
+  isAdmin?: boolean | number;
+  preferredLanguage?: 'tr' | 'en';
 };
 
 export type Announcement = {

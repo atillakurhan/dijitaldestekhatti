@@ -1,9 +1,20 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { User, Map, List, MapPin, Phone, FileText, X, MessageCircle, Video, RefreshCw, Search, LayoutGrid } from 'lucide-react';
 import { Request } from '../types';
 import RequestFilters from './RequestFilters';
 import MapView from './MapView';
 import { getRequests } from '../utils/requests';
+
+const priorityKeyMap: Record<string, string> = { Yüksek: 'high', Orta: 'medium', Düşük: 'low' };
+const requestTypeKeyMap: Record<string, string> = {
+  'Teknik Yardım': 'type_technical',
+  'Psikososyal Destek': 'type_psychosocial',
+  'Gönüllü Yardımı': 'type_volunteer',
+  'Randevu Yardımı': 'type_appointment',
+  'Sağlık Desteği': 'type_health',
+  'Acil Durum': 'type_emergency'
+};
 
 interface RequestsListProps {
   requests: Request[];
@@ -11,8 +22,12 @@ interface RequestsListProps {
   currentVolunteerId?: number;
 }
 
-const RequestsList = ({ requests, setRequests, currentVolunteerId }: RequestsListProps) => {
+const RequestsList = ({ requests, setRequests, currentVolunteerId: _currentVolunteerId }: RequestsListProps) => {
+  const { t, i18n } = useTranslation();
   const [viewMode, setViewMode] = useState<'list' | 'grid' | 'map'>('list');
+  const getPriorityLabel = (p: string) => t(`priority.${priorityKeyMap[p] || 'low'}`);
+  const getRequestTypeLabel = (type: string) =>
+    requestTypeKeyMap[type] ? t(`createRequest.${requestTypeKeyMap[type]}`) : type;
   const [selectedType, setSelectedType] = useState<string | null>(null);
   const [selectedPriority, setSelectedPriority] = useState<string | null>(null);
   const [selectedRequest, setSelectedRequest] = useState<Request | null>(null);
@@ -53,7 +68,7 @@ const RequestsList = ({ requests, setRequests, currentVolunteerId }: RequestsLis
         setNewRequestsCount(0);
       }, 3000);
     } catch (error) {
-      alert('Talepler yenilenirken bir hata oluştu.');
+      alert(t('requests.refreshError'));
     } finally {
       setIsRefreshing(false);
     }
@@ -67,7 +82,7 @@ const RequestsList = ({ requests, setRequests, currentVolunteerId }: RequestsLis
         req.id === id ? { ...req, status: 'accepted' } : req
       ));
     } catch (error) {
-      alert('Talep güncellenirken bir hata oluştu.');
+      alert(t('requests.updateError'));
     }
   };
 
@@ -91,10 +106,9 @@ const RequestsList = ({ requests, setRequests, currentVolunteerId }: RequestsLis
   const formatLastRefresh = () => {
     if (!lastRefreshTime) return '';
     const diff = Math.floor((currentTime.getTime() - lastRefreshTime.getTime()) / 1000);
-    
-    if (diff < 60) return `${diff} saniye önce`;
-    if (diff < 3600) return `${Math.floor(diff / 60)} dakika önce`;
-    return lastRefreshTime.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+    if (diff < 60) return t('requests.secondsAgo', { count: diff });
+    if (diff < 3600) return t('requests.minutesAgo', { count: Math.floor(diff / 60) });
+    return lastRefreshTime.toLocaleTimeString(i18n.language === 'en' ? 'en-GB' : 'tr-TR', { hour: '2-digit', minute: '2-digit' });
   };
 
   return (
@@ -104,9 +118,9 @@ const RequestsList = ({ requests, setRequests, currentVolunteerId }: RequestsLis
         <div className="fixed top-4 right-4 bg-green-500 text-white px-4 py-3 rounded-lg shadow-lg z-[2000] flex items-center gap-2 animate-slide-in">
           <RefreshCw size={20} />
           <div className="flex flex-col">
-            <span className="font-semibold">Talepler yenilendi!</span>
+            <span className="font-semibold">{t('requests.refreshed')}</span>
             {newRequestsCount > 0 && (
-              <span className="text-xs opacity-90">{newRequestsCount} yeni talep eklendi</span>
+              <span className="text-xs opacity-90">{t('requests.newRequestsAdded', { count: newRequestsCount })}</span>
             )}
           </div>
           <button
@@ -125,10 +139,10 @@ const RequestsList = ({ requests, setRequests, currentVolunteerId }: RequestsLis
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-4 md:p-6 mb-6 transition-colors">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-4">
           <div>
-            <h2 className="text-xl md:text-2xl font-bold dark:text-gray-100">Destek Talepleri</h2>
+            <h2 className="text-xl md:text-2xl font-bold dark:text-gray-100">{t('requests.title')}</h2>
             {lastRefreshTime && (
               <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                Son yenileme: {formatLastRefresh()}
+                {t('requests.lastRefresh')} {formatLastRefresh()}
               </p>
             )}
           </div>
@@ -138,10 +152,10 @@ const RequestsList = ({ requests, setRequests, currentVolunteerId }: RequestsLis
               onClick={handleRefresh}
               disabled={isRefreshing}
               className="px-3 py-2 rounded-lg bg-blue-500 hover:bg-blue-600 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold transition-colors flex items-center gap-2"
-              title="Yenile"
+              title={t('requests.refresh')}
             >
               <RefreshCw size={18} className={isRefreshing ? 'animate-spin' : ''} />
-              Yenile
+              {t('requests.refresh')}
             </button>
             {/* Görünüm Değiştirme */}
             <div className="flex gap-2">
@@ -152,7 +166,7 @@ const RequestsList = ({ requests, setRequests, currentVolunteerId }: RequestsLis
                     ? 'bg-blue-500 text-white'
                     : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
                 }`}
-                title="Liste Görünümü"
+                title={t('requestsList.listView')}
               >
                 <List size={18} />
               </button>
@@ -163,7 +177,7 @@ const RequestsList = ({ requests, setRequests, currentVolunteerId }: RequestsLis
                     ? 'bg-blue-500 text-white'
                     : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
                 }`}
-                title="Grid Görünümü"
+                title={t('requestsList.gridView')}
               >
                 <LayoutGrid size={18} />
               </button>
@@ -174,7 +188,7 @@ const RequestsList = ({ requests, setRequests, currentVolunteerId }: RequestsLis
                     ? 'bg-blue-500 text-white'
                     : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
                 }`}
-                title="Harita Görünümü"
+                title={t('requestsList.mapView')}
               >
                 <Map size={18} />
               </button>
@@ -189,7 +203,7 @@ const RequestsList = ({ requests, setRequests, currentVolunteerId }: RequestsLis
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="İsim, telefon, adres veya talep tipi ile ara..."
+            placeholder={t('requests.searchPlaceholder')}
             className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
           />
           {searchQuery && (
@@ -218,13 +232,12 @@ const RequestsList = ({ requests, setRequests, currentVolunteerId }: RequestsLis
             {filteredRequests.length === 0 ? (
               <div className="col-span-full text-center py-12 text-gray-500 dark:text-gray-400">
                 <p className="text-lg">
-                  {searchQuery ? 'Arama kriterlerine uygun talep bulunamadı.' : 'Filtre kriterlerine uygun talep bulunamadı.'}
+                  {searchQuery ? t('requests.noResultsSearch') : t('requests.noResultsFilter')}
                 </p>
               </div>
             ) : (
               filteredRequests.map((req: Request) => {
                 const isUrgent = req.priority === 'Yüksek' || req.type === 'Acil Durum';
-                
                 return (
                   <div
                     key={req.id}
@@ -251,7 +264,7 @@ const RequestsList = ({ requests, setRequests, currentVolunteerId }: RequestsLis
                         <p className={`text-sm truncate ${
                           isUrgent ? 'text-red-700 dark:text-gray-300' : 'text-gray-600 dark:text-gray-400'
                         }`}>
-                          {req.type}
+                          {getRequestTypeLabel(req.type)}
                         </p>
                       </div>
                     </div>
@@ -261,7 +274,7 @@ const RequestsList = ({ requests, setRequests, currentVolunteerId }: RequestsLis
                         req.priority === 'Orta' ? 'bg-orange-500 text-white' :
                         'bg-green-500 text-white'
                       }`}>
-                        {req.priority}
+                        {getPriorityLabel(req.priority)}
                       </span>
                       <span className={`text-xs ${
                         isUrgent ? 'text-red-600 dark:text-gray-400' : 'text-gray-500 dark:text-gray-500'
@@ -283,9 +296,9 @@ const RequestsList = ({ requests, setRequests, currentVolunteerId }: RequestsLis
                         req.status === 'accepted' ? 'text-green-600 dark:text-green-400' :
                         'text-blue-600 dark:text-blue-400'
                       }`}>
-                        {req.status === 'pending' ? 'Beklemede' :
-                         req.status === 'accepted' ? 'Kabul Edildi' :
-                         'Devam Ediyor'}
+                        {req.status === 'pending' ? t('volunteer.pending') :
+                         req.status === 'accepted' ? t('volunteer.accepted') :
+                         t('requests.inProgress')}
                       </span>
                     </div>
                   </div>
@@ -311,12 +324,11 @@ const RequestsList = ({ requests, setRequests, currentVolunteerId }: RequestsLis
             {filteredRequests.length === 0 ? (
               <div className="text-center py-12 text-gray-500 dark:text-gray-400">
                 <p className="text-lg">
-                  {searchQuery ? 'Arama kriterlerine uygun talep bulunamadı.' : 'Filtre kriterlerine uygun talep bulunamadı.'}
+                  {searchQuery ? t('requests.noResultsSearch') : t('requests.noResultsFilter')}
                 </p>
               </div>
             ) : (
               filteredRequests.map((req: Request) => {
-                // Acil durum kontrolü: Yüksek öncelik veya "Acil Durum" tipi
                 const isUrgent = req.priority === 'Yüksek' || req.type === 'Acil Durum';
                 
                 return (
@@ -341,13 +353,13 @@ const RequestsList = ({ requests, setRequests, currentVolunteerId }: RequestsLis
                         }`}>
                           {req.name}
                           {isUrgent && (
-                            <span className="ml-2 text-red-600 dark:text-red-400 text-sm">🚨 ACİL</span>
+                            <span className="ml-2 text-red-600 dark:text-red-400 text-sm">🚨 {t('dashboard.urgent')}</span>
                           )}
                         </h3>
                         <p className={`text-sm md:text-base ${
                           isUrgent ? 'text-red-700 dark:text-gray-300' : 'text-gray-600 dark:text-gray-400'
                         }`}>
-                          {req.type}
+                          {getRequestTypeLabel(req.type)}
                         </p>
                         <p className={`text-xs md:text-sm ${
                           isUrgent ? 'text-red-600 dark:text-gray-400' : 'text-gray-500 dark:text-gray-500'
@@ -369,7 +381,7 @@ const RequestsList = ({ requests, setRequests, currentVolunteerId }: RequestsLis
                       req.priority === 'Orta' ? 'bg-orange-500 text-white' :
                       'bg-green-500 text-white'
                     }`}>
-                      {req.priority} Öncelik
+                      {getPriorityLabel(req.priority)} {t('requests.priorityLabel')}
                     </span>
                   </div>
                   
@@ -379,24 +391,24 @@ const RequestsList = ({ requests, setRequests, currentVolunteerId }: RequestsLis
                       className="flex-1 bg-blue-500 hover:bg-blue-600 text-white py-3 rounded-lg font-semibold transition-colors flex items-center justify-center gap-2"
                     >
                       <FileText size={18} />
-                      Detayları Gör
+                      {t('requests.viewDetails')}
                     </button>
                     {req.status === 'pending' && (
                       <button 
                         onClick={() => acceptRequest(req.id)}
                         className="flex-1 bg-green-500 hover:bg-green-600 text-white py-3 rounded-lg font-semibold transition-colors"
                       >
-                        Talebi Kabul Et
+                        {t('requests.acceptRequest')}
                       </button>
                     )}
                     {req.status === 'accepted' && (
                       <div className="flex-1 bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300 py-3 rounded-lg text-center font-semibold transition-colors">
-                        ✓ Kabul Edildi
+                        ✓ {t('volunteer.accepted')}
                       </div>
                     )}
                     {req.status === 'in_progress' && (
                       <div className="flex-1 bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 py-3 rounded-lg text-center font-semibold transition-colors">
-                        Devam Ediyor
+                        {t('requests.inProgress')}
                       </div>
                     )}
                   </div>
@@ -424,46 +436,45 @@ const RequestsList = ({ requests, setRequests, currentVolunteerId }: RequestsLis
             <div className="space-y-4">
               {/* Temel Bilgiler */}
               <div className="bg-blue-50 dark:bg-blue-900/20 rounded-lg p-4 transition-colors">
-                <h4 className="font-bold text-lg mb-3 text-blue-800 dark:text-blue-300">Temel Bilgiler</h4>
+                <h4 className="font-bold text-lg mb-3 text-blue-800 dark:text-blue-300">{t('requests.basicInfo')}</h4>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div>
-                    <span className="text-gray-600 dark:text-gray-400 font-semibold">Talep Tipi:</span>
-                    <p className="text-gray-800 dark:text-gray-200">{selectedRequest.type}</p>
+                    <span className="text-gray-600 dark:text-gray-400 font-semibold">{t('requests.requestType')}</span>
+                    <p className="text-gray-800 dark:text-gray-200">{getRequestTypeLabel(selectedRequest.type)}</p>
                   </div>
                   <div>
-                    <span className="text-gray-600 dark:text-gray-400 font-semibold">Öncelik:</span>
+                    <span className="text-gray-600 dark:text-gray-400 font-semibold">{t('requests.priorityLabel')}:</span>
                     <span className={`ml-2 px-3 py-1 rounded-full text-sm font-bold ${
                       selectedRequest.priority === 'Yüksek' ? 'bg-red-500 text-white' :
                       selectedRequest.priority === 'Orta' ? 'bg-orange-500 text-white' :
                       'bg-green-500 text-white'
                     }`}>
-                      {selectedRequest.priority}
+                      {getPriorityLabel(selectedRequest.priority)}
                     </span>
                   </div>
                   <div>
-                    <span className="text-gray-600 dark:text-gray-400 font-semibold">Durum:</span>
+                    <span className="text-gray-600 dark:text-gray-400 font-semibold">{t('requests.status')}</span>
                     <p className="text-gray-800 dark:text-gray-200">
-                      {selectedRequest.status === 'pending' ? 'Beklemede' :
-                       selectedRequest.status === 'accepted' ? 'Kabul Edildi' :
-                       'Devam Ediyor'}
+                      {selectedRequest.status === 'pending' ? t('volunteer.pending') :
+                       selectedRequest.status === 'accepted' ? t('volunteer.accepted') :
+                       t('requests.inProgress')}
                     </p>
                   </div>
                   <div>
-                    <span className="text-gray-600 dark:text-gray-400 font-semibold">Talep Zamanı:</span>
+                    <span className="text-gray-600 dark:text-gray-400 font-semibold">{t('requests.requestTime')}</span>
                     <p className="text-gray-800 dark:text-gray-200">{selectedRequest.time}</p>
                   </div>
                 </div>
               </div>
 
-              {/* Kimlik Bilgileri */}
               <div className="bg-gray-50 dark:bg-gray-700/50 rounded-lg p-4 transition-colors">
-                <h4 className="font-bold text-lg mb-3 text-gray-800 dark:text-gray-200">Kimlik Bilgileri</h4>
+                <h4 className="font-bold text-lg mb-3 text-gray-800 dark:text-gray-200">{t('requests.contactInfo')}</h4>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   {selectedRequest.phone && (
                     <div className="flex items-center gap-2">
                       <Phone size={18} className="text-gray-600 dark:text-gray-400" />
                       <div>
-                        <span className="text-gray-600 dark:text-gray-400 font-semibold block text-sm">Telefon:</span>
+                        <span className="text-gray-600 dark:text-gray-400 font-semibold block text-sm">{t('requests.phone')}</span>
                         <a href={`tel:${selectedRequest.phone}`} className="text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300">
                           {selectedRequest.phone}
                         </a>
@@ -472,13 +483,13 @@ const RequestsList = ({ requests, setRequests, currentVolunteerId }: RequestsLis
                   )}
                   {selectedRequest.age && (
                     <div>
-                      <span className="text-gray-600 dark:text-gray-400 font-semibold">Yaş:</span>
+                      <span className="text-gray-600 dark:text-gray-400 font-semibold">{t('requests.age')}</span>
                       <p className="text-gray-800 dark:text-gray-200">{selectedRequest.age}</p>
                     </div>
                   )}
                   {selectedRequest.gender && (
                     <div>
-                      <span className="text-gray-600 dark:text-gray-400 font-semibold">Cinsiyet:</span>
+                      <span className="text-gray-600 dark:text-gray-400 font-semibold">{t('requests.gender')}</span>
                       <p className="text-gray-800 dark:text-gray-200">{selectedRequest.gender}</p>
                     </div>
                   )}
@@ -490,11 +501,11 @@ const RequestsList = ({ requests, setRequests, currentVolunteerId }: RequestsLis
                 <div className="bg-green-50 dark:bg-green-900/20 rounded-lg p-4 transition-colors">
                   <h4 className="font-bold text-lg mb-3 text-green-800 dark:text-green-300 flex items-center gap-2">
                     <MapPin size={20} />
-                    Konum Bilgisi
+                    {t('requests.locationInfo')}
                   </h4>
                   <div className="space-y-2">
                     {selectedRequest.location.city && (
-                      <p className="text-gray-800 dark:text-gray-200"><strong>Şehir:</strong> {selectedRequest.location.city}</p>
+                      <p className="text-gray-800 dark:text-gray-200"><strong>{t('requests.city')}</strong> {selectedRequest.location.city}</p>
                     )}
                     {selectedRequest.location.district && (
                       <p className="text-gray-800 dark:text-gray-200"><strong>İlçe:</strong> {selectedRequest.location.district}</p>
@@ -537,11 +548,10 @@ const RequestsList = ({ requests, setRequests, currentVolunteerId }: RequestsLis
                       className="flex-1 bg-green-500 hover:bg-green-600 text-white py-3 rounded-lg font-semibold transition-colors flex items-center justify-center gap-2"
                     >
                       <Phone size={20} />
-                      Ara
+                      {t('requests.call')}
                     </a>
                     <button
                       onClick={() => {
-                        // WhatsApp mesajı aç (gerçek uygulamada chat sistemi olacak)
                         if (selectedRequest.phone) {
                           const whatsappUrl = `https://wa.me/90${selectedRequest.phone.replace(/\D/g, '')}`;
                           window.open(whatsappUrl, '_blank');
@@ -550,17 +560,17 @@ const RequestsList = ({ requests, setRequests, currentVolunteerId }: RequestsLis
                       className="flex-1 bg-blue-500 hover:bg-blue-600 text-white py-3 rounded-lg font-semibold transition-colors flex items-center justify-center gap-2"
                     >
                       <MessageCircle size={20} />
-                      Mesaj Gönder
+                      {t('requests.sendMessage')}
                     </button>
                     <button
                       onClick={() => {
                         // Video görüşme (gerçek uygulamada entegrasyon olacak)
-                        alert('Video görüşme özelliği yakında eklenecek');
+                        alert(t('requestsList.videoComingSoon'));
                       }}
                       className="flex-1 bg-purple-500 hover:bg-purple-600 text-white py-3 rounded-lg font-semibold transition-colors flex items-center justify-center gap-2"
                     >
                       <Video size={20} />
-                      Video Görüşme
+                      {t('requestsList.videoCall')}
                     </button>
                   </div>
                 </div>
@@ -576,13 +586,13 @@ const RequestsList = ({ requests, setRequests, currentVolunteerId }: RequestsLis
                     }}
                     className="flex-1 bg-green-500 hover:bg-green-600 text-white py-3 rounded-lg font-semibold transition-colors"
                   >
-                    Talebi Kabul Et
+                    {t('requests.acceptRequest')}
                   </button>
                   <button
                     onClick={() => setSelectedRequest(null)}
                     className="flex-1 bg-gray-200 hover:bg-gray-300 text-gray-700 py-3 rounded-lg font-semibold transition-colors"
                   >
-                    Kapat
+                    {t('common.close')}
                   </button>
                 </div>
               )}

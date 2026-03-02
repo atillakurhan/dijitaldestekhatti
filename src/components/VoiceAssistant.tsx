@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Mic, MicOff, Volume2, X } from 'lucide-react';
 
 interface VoiceAssistantProps {
@@ -6,6 +7,7 @@ interface VoiceAssistantProps {
 }
 
 const VoiceAssistant = ({ onTextRead }: VoiceAssistantProps) => {
+  const { t, i18n } = useTranslation();
   const [isListening, setIsListening] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [transcript, setTranscript] = useState('');
@@ -21,7 +23,7 @@ const VoiceAssistant = ({ onTextRead }: VoiceAssistantProps) => {
       recognitionRef.current = new SpeechRecognition();
       recognitionRef.current.continuous = false;
       recognitionRef.current.interimResults = false;
-      recognitionRef.current.lang = 'tr-TR';
+      recognitionRef.current.lang = i18n.language === 'en' ? 'en-US' : 'tr-TR';
 
       recognitionRef.current.onresult = (event: any) => {
         const transcript = event.results[0][0].transcript;
@@ -78,7 +80,7 @@ const VoiceAssistant = ({ onTextRead }: VoiceAssistantProps) => {
       synthRef.current.cancel(); // Önceki konuşmayı iptal et
       
       const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = 'tr-TR';
+      utterance.lang = i18n.language === 'en' ? 'en-US' : 'tr-TR';
       utterance.rate = 0.9;
       utterance.pitch = 1;
       utterance.volume = 1;
@@ -110,7 +112,7 @@ const VoiceAssistant = ({ onTextRead }: VoiceAssistantProps) => {
       <button
         onClick={() => setIsOpen(true)}
         className="fixed bottom-6 right-6 w-14 h-14 bg-blue-500 hover:bg-blue-600 text-white rounded-full shadow-lg flex items-center justify-center z-50 transition-all hover:scale-110"
-        title="Sesli Asistan"
+        title={t('voiceAssistant.title')}
       >
         <Mic size={24} />
       </button>
@@ -121,7 +123,7 @@ const VoiceAssistant = ({ onTextRead }: VoiceAssistantProps) => {
     <div className="fixed bottom-6 right-6 w-80 bg-white dark:bg-gray-800 rounded-lg shadow-2xl z-50 border border-gray-200 dark:border-gray-700">
       <div className="p-4 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between">
         <h3 className="font-bold text-lg text-gray-800 dark:text-gray-100">
-          Sesli Asistan
+          {t('voiceAssistant.title')}
         </h3>
         <button
           onClick={() => setIsOpen(false)}
@@ -145,7 +147,7 @@ const VoiceAssistant = ({ onTextRead }: VoiceAssistantProps) => {
             {isListening ? <MicOff size={32} /> : <Mic size={32} />}
           </button>
           <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">
-            {isListening ? 'Dinleniyor...' : 'Konuşmak için tıklayın'}
+            {isListening ? t('voiceAssistant.listening') : t('voiceAssistant.clickToSpeak')}
           </p>
         </div>
 
@@ -164,14 +166,14 @@ const VoiceAssistant = ({ onTextRead }: VoiceAssistantProps) => {
             className="flex-1 px-4 py-2 bg-green-500 hover:bg-green-600 disabled:opacity-50 text-white rounded-lg text-sm font-semibold transition-colors flex items-center justify-center gap-2"
           >
             <Volume2 size={18} />
-            Sayfayı Oku
+            {t('voiceAssistant.readPage')}
           </button>
           {isSpeaking && (
             <button
               onClick={stopSpeaking}
               className="px-4 py-2 bg-red-500 hover:bg-red-600 text-white rounded-lg text-sm font-semibold transition-colors"
             >
-              Durdur
+              {t('voiceAssistant.stop')}
             </button>
           )}
         </div>
@@ -179,20 +181,20 @@ const VoiceAssistant = ({ onTextRead }: VoiceAssistantProps) => {
         {/* Hızlı Komutlar */}
         <div className="space-y-2">
           <p className="text-xs font-semibold text-gray-600 dark:text-gray-400">
-            Hızlı Komutlar:
+            {t('voiceAssistant.quickCommands')}
           </p>
           <div className="grid grid-cols-2 gap-2">
             <button
-              onClick={() => speak('Merhaba, size nasıl yardımcı olabilirim?')}
+              onClick={() => speak(t('voiceAssistant.helloPhrase'))}
               className="px-3 py-2 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 rounded text-xs text-gray-700 dark:text-gray-300 transition-colors"
             >
-              Merhaba
+              {t('voiceAssistant.hello')}
             </button>
             <button
-              onClick={() => speak('Yardım menüsüne gidiyorum')}
+              onClick={() => speak(t('voiceAssistant.helpPhrase'))}
               className="px-3 py-2 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 rounded text-xs text-gray-700 dark:text-gray-300 transition-colors"
             >
-              Yardım
+              {t('voiceAssistant.help')}
             </button>
           </div>
         </div>

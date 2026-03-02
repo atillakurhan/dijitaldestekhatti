@@ -1,32 +1,28 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Megaphone, X, AlertCircle } from 'lucide-react';
 import { Announcement } from '../types';
 import { getAnnouncements } from '../utils/announcements';
 
 const AnnouncementView = () => {
+  const { t, i18n } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
+  const lang = (i18n.language === 'en' ? 'en' : 'tr') as 'tr' | 'en';
 
   useEffect(() => {
-    // Duyuruları API'den yükle
     const loadAnnouncements = async () => {
       try {
-        const loaded = await getAnnouncements();
+        const loaded = await getAnnouncements(lang);
         setAnnouncements(loaded);
       } catch (error) {
         // Hata sessizce yok sayılıyor
       }
     };
-    
     loadAnnouncements();
-    
-    // Her 5 saniyede bir güncelle (gerçek uygulamada WebSocket veya polling olabilir)
-    const interval = setInterval(() => {
-      loadAnnouncements();
-    }, 5000);
-
+    const interval = setInterval(loadAnnouncements, 5000);
     return () => clearInterval(interval);
-  }, []);
+  }, [lang]);
 
   const urgentAnnouncements = announcements.filter(a => a.priority === 'urgent');
   const normalAnnouncements = announcements.filter(a => a.priority === 'normal');
@@ -42,8 +38,8 @@ const AnnouncementView = () => {
           >
             <AlertCircle size={40} className="animate-pulse" />
             <div className="text-left">
-              <p className="text-2xl md:text-3xl font-bold">Acil Duyuru!</p>
-              <p className="text-lg md:text-xl opacity-90">{urgentAnnouncements.length} acil duyuru var</p>
+              <p className="text-2xl md:text-3xl font-bold">{t('announcements.urgentAnnouncement')}</p>
+              <p className="text-lg md:text-xl opacity-90">{t('announcements.urgentCount', { count: urgentAnnouncements.length })}</p>
             </div>
             <Megaphone size={40} />
           </button>
@@ -58,7 +54,7 @@ const AnnouncementView = () => {
             className="w-full bg-orange-500 hover:bg-orange-600 text-white rounded-2xl p-4 shadow-lg transition-all flex items-center justify-center gap-3"
           >
             <Megaphone size={28} />
-            <span className="text-xl md:text-2xl font-bold">Duyurular ({announcements.length})</span>
+            <span className="text-xl md:text-2xl font-bold">{t('announcements.announcementsCount', { count: announcements.length })}</span>
           </button>
         </div>
       )}
@@ -70,7 +66,7 @@ const AnnouncementView = () => {
             <div className="flex items-center justify-between mb-6">
               <h2 className="text-2xl md:text-3xl font-bold text-gray-800 flex items-center gap-2">
                 <Megaphone size={28} className="text-orange-600" />
-                Duyurular
+                {t('announcements.title')}
               </h2>
               <button
                 onClick={() => setIsOpen(false)}
@@ -85,7 +81,7 @@ const AnnouncementView = () => {
               {announcements.length === 0 ? (
                 <div className="text-center py-12 text-gray-500">
                   <Megaphone size={48} className="mx-auto mb-4 opacity-50" />
-                  <p className="text-lg">Henüz duyuru bulunmamaktadır.</p>
+                  <p className="text-lg">{t('announcements.noAnnouncements')}</p>
                 </div>
               ) : (
                 <>
@@ -94,7 +90,7 @@ const AnnouncementView = () => {
                     <div>
                       <h3 className="font-bold text-xl mb-3 text-red-600 flex items-center gap-2">
                         <AlertCircle size={24} />
-                        Acil Duyurular
+                        {t('announcements.urgentSection')}
                       </h3>
                       <div className="space-y-3">
                         {urgentAnnouncements.map((announcement) => (
@@ -117,7 +113,7 @@ const AnnouncementView = () => {
                   {normalAnnouncements.length > 0 && (
                     <div>
                       {urgentAnnouncements.length > 0 && (
-                        <h3 className="font-bold text-xl mb-3 text-gray-800">Duyurular</h3>
+                        <h3 className="font-bold text-xl mb-3 text-gray-800">{t('announcements.title')}</h3>
                       )}
                       <div className="space-y-3">
                         {normalAnnouncements.map((announcement) => (
@@ -144,7 +140,7 @@ const AnnouncementView = () => {
                 onClick={() => setIsOpen(false)}
                 className="px-6 py-3 bg-blue-500 hover:bg-blue-600 text-white rounded-lg font-semibold transition-colors"
               >
-                Kapat
+                {t('common.close')}
               </button>
             </div>
           </div>

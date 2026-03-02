@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { MessageSquare, Star, X, Send } from 'lucide-react';
 import { createFeedback } from '../utils/feedbacks';
 
@@ -8,6 +9,7 @@ interface FeedbackFormProps {
 }
 
 const FeedbackForm = ({ onClose, onSuccess }: FeedbackFormProps) => {
+  const { t } = useTranslation();
   const [formData, setFormData] = useState({
     name: '',
     phone: '',
@@ -21,7 +23,7 @@ const FeedbackForm = ({ onClose, onSuccess }: FeedbackFormProps) => {
     e.preventDefault();
     
     if (!formData.message.trim()) {
-      setError('Lütfen geri bildiriminizi yazın');
+      setError(t('feedback.pleaseWriteFeedback'));
       return;
     }
 
@@ -41,7 +43,7 @@ const FeedbackForm = ({ onClose, onSuccess }: FeedbackFormProps) => {
       }
       onClose();
     } catch (err: any) {
-      setError(err.message || 'Geri bildirim gönderilemedi. Lütfen tekrar deneyin.');
+      setError(err.message || t('feedback.sendError'));
     } finally {
       setIsSubmitting(false);
     }
@@ -53,7 +55,7 @@ const FeedbackForm = ({ onClose, onSuccess }: FeedbackFormProps) => {
         <div className="flex items-center justify-between mb-6">
           <h2 className="text-2xl md:text-3xl font-bold text-gray-800 flex items-center gap-2">
             <MessageSquare size={28} className="text-blue-600" />
-            Geri Bildirim Gönder
+            {t('feedback.sendFeedback')}
           </h2>
           <button
             onClick={onClose}
@@ -73,28 +75,28 @@ const FeedbackForm = ({ onClose, onSuccess }: FeedbackFormProps) => {
           {/* İsim (Opsiyonel) */}
           <div>
             <label className="block text-gray-700 font-semibold mb-2">
-              İsim (Opsiyonel)
+              {t('feedback.nameOptional')}
             </label>
             <input
               type="text"
               value={formData.name}
               onChange={(e) => setFormData({ ...formData, name: e.target.value })}
               className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-              placeholder="Adınız"
+              placeholder={t('feedback.namePlaceholder')}
             />
           </div>
 
           {/* Telefon (Opsiyonel) */}
           <div>
             <label className="block text-gray-700 font-semibold mb-2">
-              Telefon (Opsiyonel)
+              {t('feedback.phoneOptional')}
             </label>
             <input
               type="tel"
               value={formData.phone}
               onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
               className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-              placeholder="0555 000 00 00"
+              placeholder={t('feedback.phonePlaceholder')}
             />
           </div>
 
@@ -102,7 +104,7 @@ const FeedbackForm = ({ onClose, onSuccess }: FeedbackFormProps) => {
           <div>
             <label className="block text-gray-700 font-semibold mb-2 flex items-center gap-2">
               <Star size={18} />
-              Değerlendirme (Opsiyonel)
+              {t('feedback.ratingOptional')}
             </label>
             <div className="flex gap-2">
               {[1, 2, 3, 4, 5].map((rating) => (
@@ -125,13 +127,13 @@ const FeedbackForm = ({ onClose, onSuccess }: FeedbackFormProps) => {
           {/* Mesaj */}
           <div>
             <label className="block text-gray-700 font-semibold mb-2">
-              Geri Bildiriminiz <span className="text-red-500">*</span>
+              {t('feedback.yourFeedback')} <span className="text-red-500">*</span>
             </label>
             <textarea
               value={formData.message}
               onChange={(e) => setFormData({ ...formData, message: e.target.value })}
               className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-              placeholder="Görüşlerinizi, önerilerinizi veya şikayetlerinizi buraya yazabilirsiniz..."
+              placeholder={t('feedback.messagePlaceholder')}
               rows={6}
               required
             />
@@ -145,14 +147,14 @@ const FeedbackForm = ({ onClose, onSuccess }: FeedbackFormProps) => {
               className="flex-1 bg-blue-500 hover:bg-blue-600 disabled:opacity-50 disabled:cursor-not-allowed text-white py-3 rounded-lg font-semibold transition-colors flex items-center justify-center gap-2"
             >
               <Send size={18} />
-              {isSubmitting ? 'Gönderiliyor...' : 'Gönder'}
+              {isSubmitting ? t('feedback.sending') : t('feedback.send')}
             </button>
             <button
               type="button"
               onClick={onClose}
               className="px-6 bg-gray-200 hover:bg-gray-300 text-gray-700 py-3 rounded-lg font-semibold transition-colors"
             >
-              İptal
+              {t('common.cancel')}
             </button>
           </div>
         </form>

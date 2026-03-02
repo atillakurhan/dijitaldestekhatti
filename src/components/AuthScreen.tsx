@@ -1,10 +1,12 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Shield, LogIn, UserPlus, Lock, Mail, Moon, Sun, CheckCircle } from 'lucide-react';
 import { Volunteer } from '../types';
 import { login } from '../utils/auth';
 import { volunteersApi } from '../utils/api';
 import { useNavigate } from 'react-router-dom';
 import { useTheme } from '../contexts/ThemeContext';
+import LanguageSwitcher from './LanguageSwitcher';
 
 interface AuthScreenProps {
   volunteers: Volunteer[];
@@ -15,7 +17,8 @@ interface AuthScreenProps {
   setCurrentVolunteer: (volunteer: Volunteer | null) => void;
 }
 
-const AuthScreen = ({ setVolunteers, setIsAuthenticated, setCurrentVolunteer, setUserMode }: AuthScreenProps) => {
+const AuthScreen = ({ setVolunteers: _setVolunteers, setIsAuthenticated, setCurrentVolunteer, setUserMode }: AuthScreenProps) => {
+  const { t } = useTranslation();
   const { theme, toggleTheme } = useTheme();
   const [formData, setFormData] = useState({
     name: '',
@@ -55,7 +58,7 @@ const AuthScreen = ({ setVolunteers, setIsAuthenticated, setCurrentVolunteer, se
       setError('');
       navigate('/volunteer/dashboard');
     } catch (err: any) {
-      setError(err.message || 'E-posta veya şifre hatalı!');
+      setError(err.message || t('auth.loginError'));
     } finally {
       setLoading(false);
     }
@@ -68,7 +71,7 @@ const AuthScreen = ({ setVolunteers, setIsAuthenticated, setCurrentVolunteer, se
     
     // Telefon numarası kontrolü
     if (!formData.phone.trim()) {
-      setError('Telefon numarası gereklidir!');
+      setError(t('auth.phoneRequired'));
       setLoading(false);
       return;
     }
@@ -76,18 +79,18 @@ const AuthScreen = ({ setVolunteers, setIsAuthenticated, setCurrentVolunteer, se
     const phoneDigits = formData.phone.replace(/\D/g, '');
     // 11 haneli ve 0 ile başlamalı
     if (phoneDigits.length !== 11 || !phoneDigits.startsWith('0')) {
-      setError('Telefon numarası 11 haneli olmalı ve 0 ile başlamalıdır (örn: 05321234567)');
+      setError(t('auth.phoneFormat'));
       setLoading(false);
       return;
     }
     
     if (formData.password !== formData.confirmPassword) {
-      setError('Şifreler eşleşmiyor!');
+      setError(t('auth.passwordsDontMatch'));
       setLoading(false);
       return;
     }
     if (formData.password.length < 6) {
-      setError('Şifre en az 6 karakter olmalıdır!');
+      setError(t('auth.passwordMin'));
       setLoading(false);
       return;
     }
@@ -101,7 +104,7 @@ const AuthScreen = ({ setVolunteers, setIsAuthenticated, setCurrentVolunteer, se
       });
       
       // Başvuru başarılı - response kontrolü
-      if (response && (response.success || response.id)) {
+      if (response && response.id) {
         // Email'i kaydet (başarı mesajında gösterilecek)
         setSubmittedEmail(formData.email);
         setApplicationSubmitted(true);
@@ -122,7 +125,7 @@ const AuthScreen = ({ setVolunteers, setIsAuthenticated, setCurrentVolunteer, se
         setError('');
       }
     } catch (err: any) {
-      setError(err.message || 'Başvuru sırasında bir hata oluştu!');
+      setError(err.message || t('auth.registerError'));
       setApplicationSubmitted(false);
     } finally {
       setLoading(false);
@@ -132,19 +135,22 @@ const AuthScreen = ({ setVolunteers, setIsAuthenticated, setCurrentVolunteer, se
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-500 to-purple-600 dark:from-gray-900 dark:to-gray-800 flex items-center justify-center p-4 transition-colors">
       <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl p-8 md:p-12 max-w-md w-full transition-colors relative">
-        <button 
-          onClick={toggleTheme}
-          className="absolute top-4 right-4 px-3 py-2 rounded-lg bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors flex items-center gap-2 shadow-md"
-          title={theme === 'dark' ? 'Açık Moda Geç' : 'Karanlık Moda Geç'}
-        >
-          {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
-        </button>
+        <div className="absolute top-4 right-4 flex items-center gap-2">
+          <LanguageSwitcher isAuthenticated={false} />
+          <button 
+            onClick={toggleTheme}
+            className="px-3 py-2 rounded-lg bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors flex items-center gap-2 shadow-md"
+            title={theme === 'dark' ? t('common.switchToLight') : t('common.switchToDark')}
+          >
+            {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
+          </button>
+        </div>
         <div className="text-center mb-8">
           <div className="w-20 h-20 bg-blue-500 dark:bg-blue-600 rounded-full mx-auto mb-4 flex items-center justify-center transition-colors">
             <Shield size={40} className="text-white" />
           </div>
-          <h1 className="text-3xl font-bold text-gray-800 dark:text-gray-100 mb-2 transition-colors">Gönüllü Girişi</h1>
-          <p className="text-gray-600 dark:text-gray-400 transition-colors">Güvenli Giriş Sistemi</p>
+          <h1 className="text-3xl font-bold text-gray-800 dark:text-gray-100 mb-2 transition-colors">{t('auth.volunteerLogin')}</h1>
+          <p className="text-gray-600 dark:text-gray-400 transition-colors">{t('auth.secureLogin')}</p>
         </div>
 
         {/* Tab Switcher */}
@@ -154,7 +160,7 @@ const AuthScreen = ({ setVolunteers, setIsAuthenticated, setCurrentVolunteer, se
             className={`flex-1 py-3 rounded-lg font-semibold transition-all ${authMode === 'login' ? 'bg-white dark:bg-gray-600 text-blue-600 dark:text-blue-400 shadow-md' : 'text-gray-600 dark:text-gray-300'}`}
           >
             <LogIn size={20} className="inline mr-2" />
-            Giriş Yap
+            {t('auth.login')}
           </button>
           <button 
             onClick={() => { 
@@ -166,7 +172,7 @@ const AuthScreen = ({ setVolunteers, setIsAuthenticated, setCurrentVolunteer, se
             className={`flex-1 py-3 rounded-lg font-semibold transition-all ${authMode === 'register' ? 'bg-white dark:bg-gray-600 text-blue-600 dark:text-blue-400 shadow-md' : 'text-gray-600 dark:text-gray-300'}`}
           >
             <UserPlus size={20} className="inline mr-2" />
-            Başvuru Yap
+            {t('auth.register')}
           </button>
         </div>
 
@@ -182,17 +188,17 @@ const AuthScreen = ({ setVolunteers, setIsAuthenticated, setCurrentVolunteer, se
               <CheckCircle size={40} className="text-white" />
             </div>
             <h2 className="text-3xl font-bold text-gray-800 dark:text-gray-100 mb-3">
-              ✅ Başvurunuz Alındı!
+              ✅ {t('auth.applicationReceived')}
             </h2>
             <div className="bg-green-50 dark:bg-green-900/20 border-2 border-green-200 dark:border-green-700 rounded-lg p-6 mb-6">
               <p className="text-lg text-gray-700 dark:text-gray-300 mb-3 font-semibold">
-                Gönüllü başvurunuz başarıyla gönderildi!
+                {t('auth.applicationReceivedDesc')}
               </p>
               <p className="text-gray-600 dark:text-gray-400 mb-2">
-                📧 Admin onayından sonra <strong>{submittedEmail || 'email adresinize'}</strong> bilgilendirme mesajı gönderilecektir.
+                📧 {t('auth.emailNotifyBefore')} <strong>{submittedEmail || t('auth.emailNotifyFallback')}</strong> {t('auth.emailNotifyAfter')}
               </p>
               <p className="text-sm text-gray-500 dark:text-gray-500 mt-4">
-                ⏳ Onaylandıktan sonra giriş yapabilirsiniz.
+                ⏳ {t('auth.afterApproval')}
               </p>
             </div>
             <div className="flex gap-3">
@@ -203,7 +209,7 @@ const AuthScreen = ({ setVolunteers, setIsAuthenticated, setCurrentVolunteer, se
                 }}
                 className="flex-1 bg-blue-500 hover:bg-blue-600 text-white py-3 rounded-lg font-semibold transition-colors shadow-md"
               >
-                Giriş Sayfasına Dön
+                {t('auth.backToLogin')}
               </button>
               <button
                 onClick={() => {
@@ -219,7 +225,7 @@ const AuthScreen = ({ setVolunteers, setIsAuthenticated, setCurrentVolunteer, se
                 }}
                 className="flex-1 bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 py-3 rounded-lg font-semibold transition-colors"
               >
-                Yeni Başvuru
+                {t('auth.newApplication')}
               </button>
             </div>
           </div>
@@ -228,7 +234,7 @@ const AuthScreen = ({ setVolunteers, setIsAuthenticated, setCurrentVolunteer, se
             <div>
               <label className="block text-gray-700 dark:text-gray-300 font-semibold mb-2 flex items-center gap-2 transition-colors">
                 <Mail size={18} />
-                E-posta
+                {t('auth.email')}
               </label>
               <input 
                 type="email"
@@ -242,7 +248,7 @@ const AuthScreen = ({ setVolunteers, setIsAuthenticated, setCurrentVolunteer, se
             <div>
               <label className="block text-gray-700 dark:text-gray-300 font-semibold mb-2 flex items-center gap-2 transition-colors">
                 <Lock size={18} />
-                Şifre
+                {t('auth.password')}
               </label>
               <input 
                 type="password"
@@ -258,24 +264,24 @@ const AuthScreen = ({ setVolunteers, setIsAuthenticated, setCurrentVolunteer, se
               disabled={loading}
               className="w-full bg-blue-500 hover:bg-blue-600 disabled:opacity-50 disabled:cursor-not-allowed text-white py-4 rounded-lg font-bold text-lg transition-colors"
             >
-              {loading ? 'Giriş yapılıyor...' : 'Giriş Yap'}
+              {loading ? t('auth.loggingIn') : t('auth.login')}
             </button>
           </form>
         ) : (
           <form onSubmit={handleRegister} className="space-y-4">
             <div>
-              <label className="block text-gray-700 dark:text-gray-300 font-semibold mb-2 transition-colors">Ad Soyad</label>
+              <label className="block text-gray-700 dark:text-gray-300 font-semibold mb-2 transition-colors">{t('auth.name')}</label>
               <input 
                 type="text"
                 value={formData.name}
                 onChange={(e) => setFormData({...formData, name: e.target.value})}
                 className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors"
-                placeholder="Adınız Soyadınız"
+                placeholder={t('auth.namePlaceholder')}
                 required
               />
             </div>
             <div>
-              <label className="block text-gray-700 dark:text-gray-300 font-semibold mb-2 transition-colors">E-posta</label>
+              <label className="block text-gray-700 dark:text-gray-300 font-semibold mb-2 transition-colors">{t('auth.email')}</label>
               <input 
                 type="email"
                 value={formData.email}
@@ -287,7 +293,7 @@ const AuthScreen = ({ setVolunteers, setIsAuthenticated, setCurrentVolunteer, se
             </div>
             <div>
               <label className="block text-gray-700 dark:text-gray-300 font-semibold mb-2 transition-colors">
-                Telefon <span className="text-red-500">*</span>
+                {t('auth.phone')} <span className="text-red-500">*</span>
               </label>
               <input 
                 type="tel"
@@ -303,12 +309,12 @@ const AuthScreen = ({ setVolunteers, setIsAuthenticated, setCurrentVolunteer, se
                 maxLength={14}
               />
               <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                11 haneli telefon numarası (örn: 0555 000 00 00)
+                {t('auth.phoneHint')}
               </p>
             </div>
             <div>
               <label className="block text-gray-700 dark:text-gray-300 font-semibold mb-2 transition-colors">
-                Şifre <span className="text-red-500">*</span>
+                {t('auth.password')} <span className="text-red-500">*</span>
               </label>
               <input 
                 type="password"
@@ -319,22 +325,22 @@ const AuthScreen = ({ setVolunteers, setIsAuthenticated, setCurrentVolunteer, se
                     ? 'border-red-300 dark:border-red-600 bg-red-50 dark:bg-red-900/20'
                     : 'border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700'
                 } text-gray-900 dark:text-gray-100 focus:ring-blue-500`}
-                placeholder="En az 6 karakter"
+                placeholder={t('auth.passwordPlaceholder')}
                 required
                 minLength={6}
               />
               <div className="mt-1">
                 {formData.password.length > 0 && formData.password.length < 6 && (
-                  <p className="text-xs text-red-500">Şifre en az 6 karakter olmalıdır</p>
+                  <p className="text-xs text-red-500">{t('auth.passwordMin')}</p>
                 )}
                 {formData.password.length >= 6 && (
-                  <p className="text-xs text-green-500">✓ Şifre uygun</p>
+                  <p className="text-xs text-green-500">{t('auth.passwordOk')}</p>
                 )}
               </div>
             </div>
             <div>
               <label className="block text-gray-700 dark:text-gray-300 font-semibold mb-2 transition-colors">
-                Şifre Tekrar <span className="text-red-500">*</span>
+                {t('auth.confirmPassword')} <span className="text-red-500">*</span>
               </label>
               <input 
                 type="password"
@@ -347,15 +353,15 @@ const AuthScreen = ({ setVolunteers, setIsAuthenticated, setCurrentVolunteer, se
                     ? 'border-green-300 dark:border-green-600 bg-green-50 dark:bg-green-900/20'
                     : 'border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700'
                 } text-gray-900 dark:text-gray-100 focus:ring-blue-500`}
-                placeholder="Şifrenizi tekrar girin"
+                placeholder={t('auth.confirmPasswordPlaceholder')}
                 required
               />
               <div className="mt-1">
                 {formData.confirmPassword.length > 0 && formData.password !== formData.confirmPassword && (
-                  <p className="text-xs text-red-500">Şifreler eşleşmiyor</p>
+                  <p className="text-xs text-red-500">{t('auth.passwordsDontMatch')}</p>
                 )}
                 {formData.confirmPassword.length > 0 && formData.password === formData.confirmPassword && formData.password.length >= 6 && (
-                  <p className="text-xs text-green-500">✓ Şifreler eşleşiyor</p>
+                  <p className="text-xs text-green-500">{t('auth.passwordsMatch')}</p>
                 )}
               </div>
             </div>
@@ -364,10 +370,10 @@ const AuthScreen = ({ setVolunteers, setIsAuthenticated, setCurrentVolunteer, se
               disabled={loading}
               className="w-full bg-purple-500 hover:bg-purple-600 disabled:opacity-50 disabled:cursor-not-allowed text-white py-4 rounded-lg font-bold text-lg transition-colors"
             >
-              {loading ? 'Başvuru gönderiliyor...' : 'Başvuru Gönder'}
+              {loading ? t('auth.submitting') : t('auth.submitApplication')}
             </button>
             <p className="text-xs text-center text-gray-500 dark:text-gray-400 mt-2">
-              Başvurunuz admin tarafından incelendikten sonra email ile bilgilendirileceksiniz.
+              {t('auth.applicationNote')}
             </p>
           </form>
         )}
@@ -377,7 +383,7 @@ const AuthScreen = ({ setVolunteers, setIsAuthenticated, setCurrentVolunteer, se
             onClick={() => setUserMode('senior')}
             className="text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 font-semibold transition-colors"
           >
-            ← Yaşlı Paneline Dön
+            {t('auth.backToSenior')}
           </button>
         </div>
       </div>

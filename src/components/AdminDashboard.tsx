@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   BarChart,
   Bar,
@@ -15,21 +16,18 @@ import {
   ResponsiveContainer
 } from 'recharts';
 import {
-  TrendingUp,
   Users,
   FileText,
   CheckCircle,
   Clock,
   AlertCircle,
   RefreshCw,
-  Calendar,
-  MapPin,
   Award
 } from 'lucide-react';
 
 // API URL helper
 const getApiUrl = () => {
-  const envUrl = import.meta.env.VITE_API_URL;
+  const envUrl = (import.meta as any).env?.VITE_API_URL;
   if (envUrl) {
     return envUrl.endsWith('/api') ? envUrl : `${envUrl}/api`;
   }
@@ -74,6 +72,7 @@ interface DashboardStats {
 const COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899'];
 
 const AdminDashboard = () => {
+  const { t } = useTranslation();
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [period, setPeriod] = useState<'day' | 'week' | 'month'>('month');
@@ -89,18 +88,18 @@ const AdminDashboard = () => {
       });
 
       if (response.status === 403) {
-        setError('Admin yetkisi gerekli');
+        setError(t('admin.adminRequired'));
         return;
       }
 
       if (!response.ok) {
-        throw new Error('İstatistikler yüklenemedi');
+        throw new Error(t('adminDashboard.loadError'));
       }
 
       const data = await response.json();
       setStats(data);
     } catch (err: any) {
-      setError(err.message || 'İstatistikler yüklenemedi');
+      setError(err.message || t('adminDashboard.loadError'));
     } finally {
       setLoading(false);
     }
@@ -113,7 +112,7 @@ const AdminDashboard = () => {
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <div className="text-gray-500 dark:text-gray-400">Yükleniyor...</div>
+        <div className="text-gray-500 dark:text-gray-400">{t('common.loading')}</div>
       </div>
     );
   }
@@ -130,7 +129,7 @@ const AdminDashboard = () => {
     return null;
   }
 
-  const periodLabel = period === 'day' ? 'Günlük' : period === 'week' ? 'Haftalık' : 'Aylık';
+  const periodLabel = period === 'day' ? t('adminDashboard.periodDay') : period === 'week' ? t('adminDashboard.periodWeek') : t('adminDashboard.periodMonth');
 
   return (
     <div className="space-y-6 w-full">
@@ -138,10 +137,10 @@ const AdminDashboard = () => {
       <div className="flex items-center justify-between flex-wrap gap-4">
         <div>
           <h2 className="text-2xl md:text-3xl font-bold text-gray-800 dark:text-gray-100">
-            Admin Dashboard
+            {t('adminDashboard.title')}
           </h2>
           <p className="text-gray-600 dark:text-gray-400 mt-1">
-            İstatistikler ve Analizler
+            {t('adminDashboard.subtitle')}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -150,16 +149,16 @@ const AdminDashboard = () => {
             onChange={(e) => setPeriod(e.target.value as 'day' | 'week' | 'month')}
             className="px-4 py-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded-lg text-gray-700 dark:text-gray-300"
           >
-            <option value="day">Günlük</option>
-            <option value="week">Haftalık</option>
-            <option value="month">Aylık</option>
+            <option value="day">{t('adminDashboard.periodDay')}</option>
+            <option value="week">{t('adminDashboard.periodWeek')}</option>
+            <option value="month">{t('adminDashboard.periodMonth')}</option>
           </select>
           <button
             onClick={loadStats}
             className="px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-lg transition-colors flex items-center gap-2"
           >
             <RefreshCw size={18} />
-            Yenile
+            {t('adminDashboard.refresh')}
           </button>
         </div>
       </div>
@@ -169,7 +168,7 @@ const AdminDashboard = () => {
         <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6 transition-colors">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm text-gray-600 dark:text-gray-400">Toplam Talep</p>
+              <p className="text-sm text-gray-600 dark:text-gray-400">{t('adminDashboard.totalRequests')}</p>
               <p className="text-3xl font-bold text-gray-800 dark:text-gray-100 mt-2">
                 {stats.summary.totalRequests}
               </p>
@@ -183,7 +182,7 @@ const AdminDashboard = () => {
         <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6 transition-colors">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm text-gray-600 dark:text-gray-400">Bekleyen</p>
+              <p className="text-sm text-gray-600 dark:text-gray-400">{t('adminDashboard.pending')}</p>
               <p className="text-3xl font-bold text-orange-600 dark:text-orange-400 mt-2">
                 {stats.summary.pendingRequests}
               </p>
@@ -197,7 +196,7 @@ const AdminDashboard = () => {
         <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6 transition-colors">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm text-gray-600 dark:text-gray-400">Tamamlanan</p>
+              <p className="text-sm text-gray-600 dark:text-gray-400">{t('adminDashboard.completed')}</p>
               <p className="text-3xl font-bold text-green-600 dark:text-green-400 mt-2">
                 {stats.summary.completedRequests}
               </p>
@@ -211,7 +210,7 @@ const AdminDashboard = () => {
         <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6 transition-colors">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm text-gray-600 dark:text-gray-400">Yüksek Öncelik</p>
+              <p className="text-sm text-gray-600 dark:text-gray-400">{t('adminDashboard.highPriority')}</p>
               <p className="text-3xl font-bold text-red-600 dark:text-red-400 mt-2">
                 {stats.summary.highPriorityRequests}
               </p>
@@ -225,7 +224,7 @@ const AdminDashboard = () => {
         <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6 transition-colors">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm text-gray-600 dark:text-gray-400">Aktif Gönüllü</p>
+              <p className="text-sm text-gray-600 dark:text-gray-400">{t('adminDashboard.activeVolunteers')}</p>
               <p className="text-3xl font-bold text-purple-600 dark:text-purple-400 mt-2">
                 {stats.volunteers.active}
               </p>
@@ -242,7 +241,7 @@ const AdminDashboard = () => {
         {/* Günlük Talep Trendi */}
         <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6 transition-colors">
           <h3 className="text-xl font-bold mb-4 text-gray-800 dark:text-gray-100">
-            {periodLabel} Talep Trendi
+            {periodLabel} {t('adminDashboard.requestTrend')}
           </h3>
           <ResponsiveContainer width="100%" height={300}>
             <LineChart data={stats.requests.daily}>
@@ -266,7 +265,7 @@ const AdminDashboard = () => {
                 dataKey="count" 
                 stroke="#3b82f6" 
                 strokeWidth={2}
-                name="Talep Sayısı"
+                name={t('adminDashboard.requestCount')}
               />
             </LineChart>
           </ResponsiveContainer>
@@ -275,7 +274,7 @@ const AdminDashboard = () => {
         {/* Talepler Duruma Göre */}
         <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6 transition-colors">
           <h3 className="text-xl font-bold mb-4 text-gray-800 dark:text-gray-100">
-            Talepler Duruma Göre
+            {t('adminDashboard.requestsByStatus')}
           </h3>
           <ResponsiveContainer width="100%" height={300}>
             <PieChart>
@@ -284,12 +283,12 @@ const AdminDashboard = () => {
                 cx="50%"
                 cy="50%"
                 labelLine={false}
-                label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                label={({ name, percent }) => `${name} ${((percent ?? 0) * 100).toFixed(0)}%`}
                 outerRadius={80}
                 fill="#8884d8"
                 dataKey="value"
               >
-                {stats.requests.byStatus.map((entry, index) => (
+                {stats.requests.byStatus.map((_, index) => (
                   <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                 ))}
               </Pie>
@@ -301,7 +300,7 @@ const AdminDashboard = () => {
         {/* Hizmet Tiplerine Göre */}
         <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6 transition-colors">
           <h3 className="text-xl font-bold mb-4 text-gray-800 dark:text-gray-100">
-            Hizmet Tiplerine Göre Talepler
+            {t('adminDashboard.requestsByType')}
           </h3>
           <ResponsiveContainer width="100%" height={300}>
             <BarChart data={stats.requests.byType}>
@@ -322,7 +321,7 @@ const AdminDashboard = () => {
                   borderRadius: '8px'
                 }}
               />
-              <Bar dataKey="value" fill="#3b82f6" name="Talep Sayısı" />
+              <Bar dataKey="value" fill="#3b82f6" name={t('adminDashboard.requestCount')} />
             </BarChart>
           </ResponsiveContainer>
         </div>
@@ -330,7 +329,7 @@ const AdminDashboard = () => {
         {/* Şehirlere Göre */}
         <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6 transition-colors">
           <h3 className="text-xl font-bold mb-4 text-gray-800 dark:text-gray-100">
-            En Çok Talep Edilen Şehirler
+            {t('adminDashboard.topCities')}
           </h3>
           <ResponsiveContainer width="100%" height={300}>
             <BarChart data={stats.requests.byCity} layout="vertical">
@@ -350,7 +349,7 @@ const AdminDashboard = () => {
                   borderRadius: '8px'
                 }}
               />
-              <Bar dataKey="value" fill="#10b981" name="Talep Sayısı" />
+              <Bar dataKey="value" fill="#10b981" name={t('adminDashboard.requestCount')} />
             </BarChart>
           </ResponsiveContainer>
         </div>
@@ -361,7 +360,7 @@ const AdminDashboard = () => {
         {/* Gönüllü Durumları */}
         <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6 transition-colors">
           <h3 className="text-xl font-bold mb-4 text-gray-800 dark:text-gray-100">
-            Gönüllü Durumları
+            {t('adminDashboard.volunteerStatus')}
           </h3>
           <ResponsiveContainer width="100%" height={300}>
             <PieChart>
@@ -370,12 +369,12 @@ const AdminDashboard = () => {
                 cx="50%"
                 cy="50%"
                 labelLine={false}
-                label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                label={({ name, percent }) => `${name} ${((percent ?? 0) * 100).toFixed(0)}%`}
                 outerRadius={80}
                 fill="#8884d8"
                 dataKey="value"
               >
-                {stats.volunteers.byStatus.map((entry, index) => (
+                {stats.volunteers.byStatus.map((_, index) => (
                   <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                 ))}
               </Pie>
@@ -388,7 +387,7 @@ const AdminDashboard = () => {
         <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6 transition-colors">
           <h3 className="text-xl font-bold mb-4 text-gray-800 dark:text-gray-100 flex items-center gap-2">
             <Award className="text-yellow-500" />
-            En Aktif Gönüllüler
+            {t('adminDashboard.mostActiveVolunteers')}
           </h3>
           <div className="space-y-3">
             {stats.volunteers.topPerformers.length > 0 ? (
@@ -415,14 +414,14 @@ const AdminDashboard = () => {
                       {volunteer.totalRequests}
                     </p>
                     <p className="text-xs text-gray-500 dark:text-gray-500">
-                      {volunteer.completedRequests} tamamlandı
+                      {t('adminDashboard.completedCount', { count: volunteer.completedRequests })}
                     </p>
                   </div>
                 </div>
               ))
             ) : (
               <p className="text-gray-500 dark:text-gray-400 text-center py-8">
-                Henüz veri yok
+                {t('adminDashboard.noData')}
               </p>
             )}
           </div>
@@ -432,7 +431,7 @@ const AdminDashboard = () => {
       {/* Öncelik Dağılımı */}
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6 transition-colors">
         <h3 className="text-xl font-bold mb-4 text-gray-800 dark:text-gray-100">
-          Öncelik Dağılımı
+          {t('adminDashboard.priorityDistribution')}
         </h3>
         <ResponsiveContainer width="100%" height={300}>
           <BarChart data={stats.requests.byPriority}>
@@ -450,7 +449,7 @@ const AdminDashboard = () => {
                 borderRadius: '8px'
               }}
             />
-            <Bar dataKey="value" fill="#f59e0b" name="Talep Sayısı" />
+            <Bar dataKey="value" fill="#f59e0b" name={t('adminDashboard.requestCount')} />
           </BarChart>
         </ResponsiveContainer>
       </div>

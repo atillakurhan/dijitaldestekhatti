@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { Request, Volunteer, Announcement } from '../types';
 import DashboardHome from './DashboardHome';
@@ -6,8 +7,10 @@ import RequestsList from './RequestsList';
 import CreateRequestForm from './CreateRequestForm';
 import VolunteerProfile from './VolunteerProfile';
 import FeedbacksList from './FeedbacksList';
+import LanguageSwitcher from './LanguageSwitcher';
 import { User, LogOut, Plus, Settings, Moon, Sun, MessageSquare, Shield } from 'lucide-react';
 import { clearAuth, saveAuth } from '../utils/auth';
+import { getAnnouncements } from '../utils/announcements';
 import { useTheme } from '../contexts/ThemeContext';
 import AdminPanel from './AdminPanel';
 
@@ -42,10 +45,17 @@ const VolunteerMode = ({
   announcements,
   setAnnouncements
 }: VolunteerModeProps) => {
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
   const { theme, toggleTheme } = useTheme();
+
+  // Dil değiştiğinde duyuruları seçilen dilde yeniden yükle
+  useEffect(() => {
+    const lang = (i18n.language === 'en' ? 'en' : 'tr') as 'tr' | 'en';
+    getAnnouncements(lang).then(setAnnouncements).catch(() => {});
+  }, [i18n.language]);
 
   if (!isAuthenticated) {
     // Eğer authenticated değilse login sayfasına yönlendir
@@ -67,7 +77,7 @@ const VolunteerMode = ({
       const newRequest = await createRequest(requestData, volunteers);
       setRequests([newRequest, ...requests]);
     } catch (error) {
-      alert('Talep oluşturulurken bir hata oluştu.');
+      alert(t('volunteer.requestCreateError'));
     }
   };
 
@@ -92,104 +102,116 @@ const VolunteerMode = ({
   const getAvailabilityStatusText = (status?: string) => {
     switch (status) {
       case 'available':
-        return 'Sahada';
+        return t('volunteer.statusAvailable');
       case 'busy':
-        return 'Meşgul';
+        return t('volunteer.statusBusy');
       default:
-        return 'Çevrimdışı';
+        return t('volunteer.statusOffline');
     }
   };
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900 transition-colors">
-      {/* Top Navigation */}
-      <nav className="bg-white dark:bg-gray-800 shadow-md p-4 transition-colors">
-        <div className="max-w-7xl mx-auto flex justify-between items-center">
-          <div className="flex items-center gap-4">
-            <h1 className="text-xl md:text-2xl font-bold text-blue-600 dark:text-blue-400">Gönüllü Paneli</h1>
-            {currentVolunteer && (
-              <button
-                onClick={() => setShowProfile(true)}
-                className="flex items-center gap-2 px-3 py-1 bg-blue-50 dark:bg-blue-900/30 hover:bg-blue-100 dark:hover:bg-blue-900/50 rounded-lg transition-colors cursor-pointer group"
-              >
-                <div className="flex items-center gap-2">
-                  <User size={18} className="text-blue-600 dark:text-blue-400" />
-                  <span className="text-sm md:text-base text-blue-700 dark:text-blue-300 font-semibold">{currentVolunteer.name}</span>
+      {/* Top Navigation - iki satır: üst başlık + ayarlar, alt menü butonları */}
+      <nav className="bg-white dark:bg-gray-800 shadow-md transition-colors">
+        <div className="max-w-7xl mx-auto px-3 py-3 sm:px-4 sm:py-3">
+          {/* Üst satır: Panel başlığı + Profil | Dil + Tema + Çıkış */}
+          <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3 mb-3">
+            <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+              <h1 className="text-lg sm:text-xl font-bold text-blue-600 dark:text-blue-400 truncate shrink-0">
+                {t('volunteer.panel')}
+              </h1>
+              {currentVolunteer && (
+                <button
+                  onClick={() => setShowProfile(true)}
+                  className="flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 py-1.5 bg-blue-50 dark:bg-blue-900/30 hover:bg-blue-100 dark:hover:bg-blue-900/50 rounded-lg transition-colors cursor-pointer group shrink-0 min-w-0 max-w-[180px] sm:max-w-none"
+                  title={t('volunteer.profile')}
+                >
+                  <User size={16} className="text-blue-600 dark:text-blue-400 flex-shrink-0" />
+                  <span className="text-xs sm:text-sm text-blue-700 dark:text-blue-300 font-semibold truncate">
+                    {currentVolunteer.name}
+                  </span>
                   {currentVolunteer.availabilityStatus && (
-                    <span className={`px-2 py-0.5 rounded-full text-xs font-semibold text-white ${getAvailabilityStatusColor(currentVolunteer.availabilityStatus)}`}>
+                    <span className={`hidden sm:inline-flex px-1.5 py-0.5 rounded-full text-[10px] sm:text-xs font-semibold text-white flex-shrink-0 ${getAvailabilityStatusColor(currentVolunteer.availabilityStatus)}`}>
                       {getAvailabilityStatusText(currentVolunteer.availabilityStatus)}
                     </span>
                   )}
-                </div>
-                <Settings size={16} className="text-blue-600 dark:text-blue-400 opacity-0 group-hover:opacity-100 transition-opacity" />
+                  <Settings size={14} className="text-blue-600 dark:text-blue-400 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0" />
+                </button>
+              )}
+            </div>
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+              <LanguageSwitcher isAuthenticated={true} className="!p-0.5" />
+              <button
+                onClick={toggleTheme}
+                className="p-2 rounded-lg bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors"
+                title={theme === 'dark' ? t('common.switchToLight') : t('common.switchToDark')}
+              >
+                {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
               </button>
-            )}
+              <button
+                onClick={handleLogout}
+                className="flex items-center gap-1.5 px-2 sm:px-3 py-1.5 rounded-lg bg-red-500 text-white hover:bg-red-600 text-xs sm:text-sm font-medium transition-colors"
+              >
+                <LogOut size={16} />
+                <span className="hidden sm:inline">{t('volunteer.logout')}</span>
+              </button>
+            </div>
           </div>
-          <div className="flex gap-2 md:gap-4">
-            <button 
-              onClick={toggleTheme}
-              className="px-3 md:px-4 py-2 rounded-lg bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-300 dark:hover:bg-gray-600 text-sm md:text-base transition-colors flex items-center gap-2"
-              title={theme === 'dark' ? 'Açık Moda Geç' : 'Karanlık Moda Geç'}
-            >
-              {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
-            </button>
-            <button 
+
+          {/* Alt satır: Sayfa sekmeleri + Yeni Talep */}
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+            <button
               onClick={() => setCurrentView('home')}
-              className={`px-3 md:px-4 py-2 rounded-lg text-sm md:text-base transition-colors ${
-                currentView === 'home' 
-                  ? 'bg-blue-500 text-white' 
-                  : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'
+              className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-colors ${
+                currentView === 'home'
+                  ? 'bg-blue-500 text-white'
+                  : 'text-gray-600 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600'
               }`}
             >
-              Ana Sayfa
+              {t('volunteer.homePage')}
             </button>
-            <button 
+            <button
               onClick={() => setCurrentView('requests')}
-              className={`px-3 md:px-4 py-2 rounded-lg text-sm md:text-base transition-colors ${
-                currentView === 'requests' 
-                  ? 'bg-blue-500 text-white' 
-                  : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'
+              className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-colors ${
+                currentView === 'requests'
+                  ? 'bg-blue-500 text-white'
+                  : 'text-gray-600 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600'
               }`}
             >
-              Talepler
+              {t('volunteer.requests')}
             </button>
-            <button 
+            <button
               onClick={() => setCurrentView('feedbacks')}
-              className={`px-3 md:px-4 py-2 rounded-lg text-sm md:text-base transition-colors flex items-center gap-2 ${
-                currentView === 'feedbacks' 
-                  ? 'bg-blue-500 text-white' 
-                  : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'
+              className={`flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-colors ${
+                currentView === 'feedbacks'
+                  ? 'bg-blue-500 text-white'
+                  : 'text-gray-600 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600'
               }`}
             >
-              <MessageSquare size={18} />
-              Geri Bildirimler
+              <MessageSquare size={14} />
+              {t('volunteer.feedbacks')}
             </button>
             {currentVolunteer?.isAdmin && (
-              <button 
+              <button
                 onClick={() => setCurrentView('admin')}
-                className={`px-3 md:px-4 py-2 rounded-lg text-sm md:text-base transition-colors flex items-center gap-2 ${
-                  currentView === 'admin' 
-                    ? 'bg-purple-500 text-white' 
-                    : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'
+                className={`flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-colors ${
+                  currentView === 'admin'
+                    ? 'bg-purple-500 text-white'
+                    : 'text-gray-600 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600'
                 }`}
               >
-                <Shield size={18} />
-                Admin
+                <Shield size={14} />
+                {t('volunteer.admin')}
               </button>
             )}
-            <button 
+            <div className="flex-1 min-w-[80px] sm:min-w-[100px]" />
+            <button
               onClick={() => setShowCreateForm(true)}
-              className="px-3 md:px-4 py-2 rounded-lg bg-green-500 text-white hover:bg-green-600 text-sm md:text-base transition-colors flex items-center gap-2"
+              className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-green-500 text-white hover:bg-green-600 text-xs sm:text-sm font-medium transition-colors"
             >
-              <Plus size={18} />
-              Yeni Talep
-            </button>
-            <button 
-              onClick={handleLogout}
-              className="px-3 md:px-4 py-2 rounded-lg bg-red-500 text-white hover:bg-red-600 text-sm md:text-base transition-colors flex items-center gap-2"
-            >
-              <LogOut size={18} />
-              Çıkış Yap
+              <Plus size={16} />
+              {t('volunteer.newRequest')}
             </button>
           </div>
         </div>

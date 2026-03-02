@@ -118,7 +118,7 @@ export const geocodeAddress = async (
   district?: string,
   neighborhood?: string,
   street?: string,
-  apartmentNo?: string
+  _apartmentNo?: string
 ): Promise<{ lat: number; lng: number } | null> => {
   try {
     await waitForRateLimit();

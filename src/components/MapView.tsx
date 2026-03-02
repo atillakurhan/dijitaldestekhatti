@@ -1,8 +1,19 @@
+import { useTranslation } from 'react-i18next';
 import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
 import { Icon } from 'leaflet';
 import { Navigation } from 'lucide-react';
 import { Request } from '../types';
 import 'leaflet/dist/leaflet.css';
+
+const priorityKeyMap: Record<string, string> = { Yüksek: 'high', Orta: 'medium', Düşük: 'low' };
+const requestTypeKeyMap: Record<string, string> = {
+  'Teknik Yardım': 'type_technical',
+  'Psikososyal Destek': 'type_psychosocial',
+  'Gönüllü Yardımı': 'type_volunteer',
+  'Randevu Yardımı': 'type_appointment',
+  'Sağlık Desteği': 'type_health',
+  'Acil Durum': 'type_emergency'
+};
 
 interface MapViewProps {
   requests: Request[];
@@ -25,7 +36,10 @@ const createCustomIcon = (color: string) => {
 };
 
 const MapView = ({ requests, onRequestClick }: MapViewProps) => {
-  // Türkiye'nin coğrafi merkezi (tüm ülkeyi göstermek için)
+  const { t } = useTranslation();
+  const getPriorityLabel = (p: string) => t(`priority.${priorityKeyMap[p] || 'low'}`);
+  const getRequestTypeLabel = (type: string) =>
+    requestTypeKeyMap[type] ? t(`createRequest.${requestTypeKeyMap[type]}`) : type;
   const centerLat = 39.0;
   const centerLng = 35.0;
 
@@ -53,7 +67,7 @@ const MapView = ({ requests, onRequestClick }: MapViewProps) => {
   return (
     <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-4 md:p-6 transition-colors">
       <div className="flex items-center justify-between mb-4">
-        <h2 className="text-xl md:text-2xl font-bold dark:text-gray-100">Harita Görünümü</h2>
+        <h2 className="text-xl md:text-2xl font-bold dark:text-gray-100">{t('mapView.title')}</h2>
         <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
           <Navigation size={18} />
           <span>Türkiye</span>
@@ -90,20 +104,20 @@ const MapView = ({ requests, onRequestClick }: MapViewProps) => {
                 <Popup>
                   <div className="p-2">
                     <h3 className="font-bold text-lg mb-1 dark:text-gray-100">{req.name}</h3>
-                    <p className="text-sm text-gray-600 dark:text-gray-400 mb-1">{req.type}</p>
+                    <p className="text-sm text-gray-600 dark:text-gray-400 mb-1">{getRequestTypeLabel(req.type)}</p>
                     <p className="text-xs text-gray-500 dark:text-gray-500 mb-2">{req.location.address}</p>
                     <span className={`inline-block px-2 py-1 rounded text-xs font-semibold ${
                       req.priority === 'Yüksek' ? 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300' :
                       req.priority === 'Orta' ? 'bg-orange-100 dark:bg-orange-900/30 text-orange-700 dark:text-orange-300' :
                       'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300'
                     }`}>
-                      {req.priority} Öncelik
+                      {getPriorityLabel(req.priority)}
                     </span>
                     <button
                       onClick={() => onRequestClick(req)}
                       className="mt-2 w-full bg-blue-500 hover:bg-blue-600 text-white py-1 rounded text-sm font-semibold transition-colors"
                     >
-                      Detayları Gör
+                      {t('requests.viewDetails')}
                     </button>
                   </div>
                 </Popup>
@@ -117,15 +131,15 @@ const MapView = ({ requests, onRequestClick }: MapViewProps) => {
       <div className="mt-4 flex flex-wrap gap-4 text-sm">
         <div className="flex items-center gap-2">
           <div className="w-4 h-4 bg-red-500 rounded-full"></div>
-          <span className="dark:text-gray-300">Yüksek Öncelik</span>
+          <span className="dark:text-gray-300">{t('mapView.highPriority')}</span>
         </div>
         <div className="flex items-center gap-2">
           <div className="w-4 h-4 bg-orange-500 rounded-full"></div>
-          <span className="dark:text-gray-300">Orta Öncelik</span>
+          <span className="dark:text-gray-300">{t('mapView.mediumPriority')}</span>
         </div>
         <div className="flex items-center gap-2">
           <div className="w-4 h-4 bg-green-500 rounded-full"></div>
-          <span className="dark:text-gray-300">Düşük Öncelik</span>
+          <span className="dark:text-gray-300">{t('mapView.lowPriority')}</span>
         </div>
       </div>
     </div>

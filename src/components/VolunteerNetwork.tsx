@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Users, Phone, Mail, X, User } from 'lucide-react';
 import { Volunteer } from '../types';
 import StatCard from './StatCard';
@@ -8,7 +9,8 @@ interface VolunteerNetworkProps {
   currentVolunteerId?: number;
 }
 
-const VolunteerNetwork = ({ volunteers, currentVolunteerId }: VolunteerNetworkProps) => {
+const VolunteerNetwork = ({ volunteers, currentVolunteerId: _currentVolunteerId }: VolunteerNetworkProps) => {
+  const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const [selectedVolunteer, setSelectedVolunteer] = useState<Volunteer | null>(null);
 
@@ -31,11 +33,11 @@ const VolunteerNetwork = ({ volunteers, currentVolunteerId }: VolunteerNetworkPr
   const getAvailabilityStatusText = (status?: string) => {
     switch (status) {
       case 'available':
-        return 'Sahada';
+        return t('volunteer.statusAvailable');
       case 'busy':
-        return 'Meşgul';
+        return t('volunteer.statusBusy');
       default:
-        return 'Çevrimdışı';
+        return t('volunteer.statusOffline');
     }
   };
 
@@ -47,7 +49,7 @@ const VolunteerNetwork = ({ volunteers, currentVolunteerId }: VolunteerNetworkPr
         className="cursor-pointer hover:opacity-80 transition-opacity"
       >
         <StatCard 
-          title="Aktif Gönüllüler" 
+          title={t('volunteerNetwork.activeVolunteers')} 
           value={activeVolunteers.length.toString()} 
           icon={<Users />} 
           color="blue" 
@@ -61,7 +63,7 @@ const VolunteerNetwork = ({ volunteers, currentVolunteerId }: VolunteerNetworkPr
             <div className="flex items-center justify-between mb-6">
               <h2 className="text-2xl md:text-3xl font-bold text-gray-800 dark:text-gray-100 flex items-center gap-2 transition-colors">
                 <Users size={28} className="text-blue-600 dark:text-blue-400" />
-                Gönüllü Ağı
+                {t('volunteerNetwork.title')}
               </h2>
               <button
                 onClick={() => {
@@ -81,7 +83,7 @@ const VolunteerNetwork = ({ volunteers, currentVolunteerId }: VolunteerNetworkPr
                   onClick={() => setSelectedVolunteer(null)}
                   className="text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 font-semibold mb-4 transition-colors"
                 >
-                  ← Geri Dön
+                  ← {t('volunteerNetwork.back')}
                 </button>
                 <div className="bg-blue-50 dark:bg-blue-900/20 rounded-lg p-6 transition-colors">
                   <div className="flex items-center gap-4 mb-4">

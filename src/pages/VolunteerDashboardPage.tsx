@@ -1,4 +1,6 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
+import i18n from '../i18n';
 import { Request, Volunteer, Announcement } from '../types';
 import VolunteerMode from '../components/VolunteerMode';
 import { useNavigate } from 'react-router-dom';
@@ -8,6 +10,7 @@ import { getRequests } from '../utils/requests';
 import { ThemeProvider } from '../contexts/ThemeContext';
 
 const VolunteerDashboardPage = () => {
+  const { t } = useTranslation();
   const [isAuth, setIsAuth] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [currentView, setCurrentView] = useState('home');
@@ -31,15 +34,17 @@ const VolunteerDashboardPage = () => {
           return;
         }
         
-        // Auth başarılı, state'i güncelle
+        // Auth başarılı, state'i güncelle ve dil tercihini uygula
         setIsAuth(true);
         setCurrentVolunteer(auth);
+        const lang = (auth.preferredLanguage === 'en' ? 'en' : 'tr') as 'tr' | 'en';
+        await i18n.changeLanguage(lang);
         
-        // Verileri API'den yükle
+        // Verileri API'den yükle (duyurular seçilen dilde)
         try {
           const [volunteersData, announcementsData, requestsData] = await Promise.all([
             getVolunteers(),
-            getAnnouncements(),
+            getAnnouncements(lang),
             getRequests()
           ]);
           setVolunteers(volunteersData);
@@ -80,8 +85,8 @@ const VolunteerDashboardPage = () => {
     return (
       <div className="min-h-screen bg-gradient-to-br from-blue-500 to-purple-600 dark:from-gray-800 dark:to-gray-900 flex items-center justify-center transition-colors">
         <div className="text-white dark:text-gray-100 text-center">
-          <div className="text-2xl font-bold mb-2">Yükleniyor...</div>
-          <div className="text-lg">Gönüllü Paneli</div>
+          <div className="text-2xl font-bold mb-2">{t('common.loading')}</div>
+          <div className="text-lg">{t('volunteer.panel')}</div>
         </div>
       </div>
     );

@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Megaphone, X, AlertCircle, Plus, Send, Trash2 } from 'lucide-react';
 import { Announcement, Volunteer } from '../types';
 import { getAnnouncements, saveAnnouncement, deleteAnnouncement } from '../utils/announcements';
@@ -18,6 +19,7 @@ const AnnouncementBoard = ({
   volunteers,
   allowAllVolunteers = false
 }: AnnouncementBoardProps) => {
+  const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [deleteConfirmId, setDeleteConfirmId] = useState<number | null>(null);
@@ -71,7 +73,7 @@ const AnnouncementBoard = ({
       setNewAnnouncement({ title: '', message: '', priority: 'normal' });
       setShowCreateForm(false);
     } catch (error) {
-      alert('Duyuru oluşturulurken bir hata oluştu.');
+      alert(t('announcementBoard.createError'));
     }
   };
 
@@ -81,7 +83,7 @@ const AnnouncementBoard = ({
       setAnnouncements(announcements.filter(a => a.id !== id));
       setDeleteConfirmId(null);
     } catch (error) {
-      alert('Duyuru silinirken bir hata oluştu.');
+      alert(t('announcementBoard.deleteError'));
     }
   };
 
@@ -100,14 +102,14 @@ const AnnouncementBoard = ({
             <div>
               <p className="text-gray-600 dark:text-gray-400 text-sm md:text-base mb-1 flex items-center gap-2">
                 <Megaphone size={18} />
-                Duyuru Panosu
+                {t('announcementBoard.board')}
               </p>
               <p className="text-2xl md:text-3xl font-bold text-gray-800 dark:text-gray-100">
                 {announcements.length}
               </p>
               {urgentAnnouncements.length > 0 && (
                 <p className="text-sm text-red-600 dark:text-red-400 font-semibold mt-1">
-                  {urgentAnnouncements.length} Acil Duyuru
+                  {t('announcementBoard.urgentCount', { count: urgentAnnouncements.length })}
                 </p>
               )}
             </div>
@@ -125,7 +127,7 @@ const AnnouncementBoard = ({
             <div className="flex items-center justify-between mb-6">
               <h2 className="text-2xl md:text-3xl font-bold text-gray-800 dark:text-gray-100 flex items-center gap-2">
                 <Megaphone size={28} className="text-orange-600" />
-                Duyuru Panosu
+                {t('announcementBoard.board')}
               </h2>
               <div className="flex items-center gap-2">
                 {isAdmin && (
@@ -134,7 +136,7 @@ const AnnouncementBoard = ({
                     className="px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-lg font-semibold transition-colors flex items-center gap-2"
                   >
                     <Plus size={18} />
-                    Yeni Duyuru
+                    {t('announcementBoard.newAnnouncement')}
                   </button>
                 )}
                 <button
@@ -149,39 +151,39 @@ const AnnouncementBoard = ({
             {/* Yeni Duyuru Formu */}
             {showCreateForm && isAdmin && (
               <form onSubmit={handleCreateAnnouncement} className="bg-blue-50 dark:bg-blue-900/20 rounded-lg p-4 mb-6 transition-colors">
-                <h3 className="font-bold text-lg mb-4 text-blue-800 dark:text-blue-300">Yeni Duyuru Oluştur</h3>
+                <h3 className="font-bold text-lg mb-4 text-blue-800 dark:text-blue-300">{t('announcementBoard.createAnnouncement')}</h3>
                 <div className="space-y-3">
                   <div>
-                    <label className="block text-gray-700 dark:text-gray-300 font-semibold mb-2">Başlık</label>
+                    <label className="block text-gray-700 dark:text-gray-300 font-semibold mb-2">{t('announcementBoard.titleLabel')}</label>
                     <input
                       type="text"
                       value={newAnnouncement.title}
                       onChange={(e) => setNewAnnouncement({ ...newAnnouncement, title: e.target.value })}
                       className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      placeholder="Örn: Fırtına Uyarısı"
+                      placeholder={t('announcementBoard.titlePlaceholder')}
                       required
                     />
                   </div>
                   <div>
-                    <label className="block text-gray-700 dark:text-gray-300 font-semibold mb-2">Mesaj</label>
+                    <label className="block text-gray-700 dark:text-gray-300 font-semibold mb-2">{t('announcementBoard.messageLabel')}</label>
                     <textarea
                       value={newAnnouncement.message}
                       onChange={(e) => setNewAnnouncement({ ...newAnnouncement, message: e.target.value })}
                       className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      placeholder="Duyuru mesajınızı buraya yazın..."
+                      placeholder={t('announcementBoard.messagePlaceholder')}
                       rows={4}
                       required
                     />
                   </div>
                   <div>
-                    <label className="block text-gray-700 dark:text-gray-300 font-semibold mb-2">Öncelik</label>
+                    <label className="block text-gray-700 dark:text-gray-300 font-semibold mb-2">{t('createRequest.priority')}</label>
                     <select
                       value={newAnnouncement.priority}
                       onChange={(e) => setNewAnnouncement({ ...newAnnouncement, priority: e.target.value as 'normal' | 'urgent' })}
                       className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                     >
-                      <option value="normal">Normal</option>
-                      <option value="urgent">Acil</option>
+                      <option value="normal">{t('announcementBoard.normal')}</option>
+                      <option value="urgent">{t('announcementBoard.urgent')}</option>
                     </select>
                   </div>
                   <div className="flex gap-3">
@@ -190,7 +192,7 @@ const AnnouncementBoard = ({
                       className="flex-1 bg-blue-500 hover:bg-blue-600 text-white py-2 rounded-lg font-semibold transition-colors flex items-center justify-center gap-2"
                     >
                       <Send size={18} />
-                      Duyuru Gönder
+                      {t('announcementBoard.sendAnnouncement')}
                     </button>
                     <button
                       type="button"
@@ -200,7 +202,7 @@ const AnnouncementBoard = ({
                       }}
                       className="flex-1 bg-gray-200 hover:bg-gray-300 text-gray-700 py-2 rounded-lg font-semibold transition-colors"
                     >
-                      İptal
+                      {t('common.cancel')}
                     </button>
                   </div>
                 </div>
@@ -212,7 +214,7 @@ const AnnouncementBoard = ({
               {announcements.length === 0 ? (
                 <div className="text-center py-12 text-gray-500 dark:text-gray-400">
                   <Megaphone size={48} className="mx-auto mb-4 opacity-50" />
-                  <p className="text-lg">Henüz duyuru bulunmamaktadır.</p>
+                  <p className="text-lg">{t('announcements.noAnnouncements')}</p>
                 </div>
               ) : (
                 <>
@@ -221,7 +223,7 @@ const AnnouncementBoard = ({
                     <div>
                       <h3 className="font-bold text-lg mb-3 text-red-600 dark:text-red-400 flex items-center gap-2">
                         <AlertCircle size={20} />
-                        Acil Duyurular
+                        {t('announcementBoard.urgentSection')}
                       </h3>
                       <div className="space-y-3">
                         {urgentAnnouncements.map((announcement) => (
@@ -233,7 +235,7 @@ const AnnouncementBoard = ({
                               <button
                                 onClick={() => setDeleteConfirmId(announcement.id)}
                                 className="absolute top-2 right-2 p-2 text-red-600 hover:bg-red-100 rounded-lg transition-colors"
-                                title="Duyuruyu Sil"
+                                title={t('announcementBoard.deleteAnnouncement')}
                               >
                                 <Trash2 size={18} />
                               </button>
@@ -241,19 +243,19 @@ const AnnouncementBoard = ({
                             {deleteConfirmId === announcement.id && (
                               <div className="absolute inset-0 bg-white dark:bg-gray-800 bg-opacity-95 dark:bg-opacity-95 rounded-lg flex items-center justify-center z-10 p-4">
                                 <div className="text-center">
-                                  <p className="font-semibold mb-3 dark:text-gray-200">Bu duyuruyu silmek istediğinize emin misiniz?</p>
+                                  <p className="font-semibold mb-3 dark:text-gray-200">{t('announcementBoard.deleteConfirmMessage')}</p>
                                   <div className="flex gap-3">
                                     <button
                                       onClick={() => handleDeleteAnnouncement(announcement.id)}
                                       className="px-4 py-2 bg-red-500 hover:bg-red-600 text-white rounded-lg font-semibold transition-colors"
                                     >
-                                      Evet, Sil
+                                      {t('announcementBoard.deleteYes')}
                                     </button>
                                     <button
                                       onClick={() => setDeleteConfirmId(null)}
                                       className="px-4 py-2 bg-gray-200 hover:bg-gray-300 text-gray-700 rounded-lg font-semibold transition-colors"
                                     >
-                                      İptal
+                                      {t('common.cancel')}
                                     </button>
                                   </div>
                                 </div>
@@ -265,7 +267,7 @@ const AnnouncementBoard = ({
                             </div>
                             <p className="text-gray-800 dark:text-gray-200 whitespace-pre-wrap">{announcement.message}</p>
                             <p className="text-xs text-gray-600 dark:text-gray-400 mt-2">
-                              Gönderen: {volunteers.find(v => v.id === announcement.createdBy)?.name || 'Bilinmiyor'}
+                              {t('announcementBoard.from')} {volunteers.find(v => v.id === announcement.createdBy)?.name || t('common.unknown')}
                             </p>
                           </div>
                         ))}
@@ -277,7 +279,7 @@ const AnnouncementBoard = ({
                   {normalAnnouncements.length > 0 && (
                     <div>
                       {urgentAnnouncements.length > 0 && (
-                        <h3 className="font-bold text-lg mb-3 text-gray-800 dark:text-gray-200">Normal Duyurular</h3>
+                        <h3 className="font-bold text-lg mb-3 text-gray-800 dark:text-gray-200">{t('announcementBoard.normalSection')}</h3>
                       )}
                       <div className="space-y-3">
                         {normalAnnouncements.map((announcement) => (
@@ -289,7 +291,7 @@ const AnnouncementBoard = ({
                               <button
                                 onClick={() => setDeleteConfirmId(announcement.id)}
                                 className="absolute top-2 right-2 p-2 text-red-600 hover:bg-red-100 rounded-lg transition-colors"
-                                title="Duyuruyu Sil"
+                                title={t('announcementBoard.deleteAnnouncement')}
                               >
                                 <Trash2 size={18} />
                               </button>
@@ -297,19 +299,19 @@ const AnnouncementBoard = ({
                             {deleteConfirmId === announcement.id && (
                               <div className="absolute inset-0 bg-white dark:bg-gray-800 bg-opacity-95 dark:bg-opacity-95 rounded-lg flex items-center justify-center z-10 p-4">
                                 <div className="text-center">
-                                  <p className="font-semibold mb-3 dark:text-gray-200">Bu duyuruyu silmek istediğinize emin misiniz?</p>
+                                  <p className="font-semibold mb-3 dark:text-gray-200">{t('announcementBoard.deleteConfirmMessage')}</p>
                                   <div className="flex gap-3">
                                     <button
                                       onClick={() => handleDeleteAnnouncement(announcement.id)}
                                       className="px-4 py-2 bg-red-500 hover:bg-red-600 text-white rounded-lg font-semibold transition-colors"
                                     >
-                                      Evet, Sil
+                                      {t('announcementBoard.deleteYes')}
                                     </button>
                                     <button
                                       onClick={() => setDeleteConfirmId(null)}
                                       className="px-4 py-2 bg-gray-200 hover:bg-gray-300 text-gray-700 rounded-lg font-semibold transition-colors"
                                     >
-                                      İptal
+                                      {t('common.cancel')}
                                     </button>
                                   </div>
                                 </div>
@@ -321,7 +323,7 @@ const AnnouncementBoard = ({
                             </div>
                             <p className="text-gray-700 dark:text-gray-300 whitespace-pre-wrap">{announcement.message}</p>
                             <p className="text-xs text-gray-600 dark:text-gray-400 mt-2">
-                              Gönderen: {volunteers.find(v => v.id === announcement.createdBy)?.name || 'Bilinmiyor'}
+                              {t('announcementBoard.from')} {volunteers.find(v => v.id === announcement.createdBy)?.name || t('common.unknown')}
                             </p>
                           </div>
                         ))}

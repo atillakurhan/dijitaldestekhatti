@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Request } from '../types';
 import { UserPlus, X, Phone, Calendar, FileText, MapPin, History, Building, Loader2 } from 'lucide-react';
 import { getDistrictsFromOSM, getNeighborhoodsFromOSM, geocodeAddress } from '../utils/geocoding';
@@ -100,6 +101,7 @@ const getDistrictsForCity = (city: string): string[] => {
 };
 
 const CreateRequestForm = ({ onClose, onAddRequest, existingRequests = [] }: CreateRequestFormProps) => {
+  const { t } = useTranslation();
   const [formData, setFormData] = useState({
     name: '',
     type: 'Teknik Yardım',
@@ -125,6 +127,7 @@ const CreateRequestForm = ({ onClose, onAddRequest, existingRequests = [] }: Cre
 
   const [errors, setErrors] = useState<Record<string, string>>({});
 
+  // API expects Turkish type names; we show translated labels
   const requestTypes = [
     'Teknik Yardım',
     'Psikososyal Destek',
@@ -132,7 +135,15 @@ const CreateRequestForm = ({ onClose, onAddRequest, existingRequests = [] }: Cre
     'Randevu Yardımı',
     'Sağlık Desteği',
     'Acil Durum'
-  ];
+  ] as const;
+  const requestTypeKeys: Record<typeof requestTypes[number], string> = {
+    'Teknik Yardım': 'type_technical',
+    'Psikososyal Destek': 'type_psychosocial',
+    'Gönüllü Yardımı': 'type_volunteer',
+    'Randevu Yardımı': 'type_appointment',
+    'Sağlık Desteği': 'type_health',
+    'Acil Durum': 'type_emergency'
+  };
 
   // İl seçildiğinde ilçeleri OSM'den çek
   useEffect(() => {
@@ -191,31 +202,31 @@ const CreateRequestForm = ({ onClose, onAddRequest, existingRequests = [] }: Cre
     const newErrors: Record<string, string> = {};
 
     if (!formData.name.trim()) {
-      newErrors.name = 'İsim gereklidir';
+      newErrors.name = t('createRequest.nameRequired');
     }
 
     if (!formData.phone.trim()) {
-      newErrors.phone = 'Telefon numarası gereklidir';
+      newErrors.phone = t('createRequest.phoneRequired');
     } else {
       // Telefon numarasından sadece rakamları al
       const phoneDigits = formData.phone.replace(/\D/g, '');
       // 11 haneli ve 0 ile başlamalı
       if (phoneDigits.length !== 11 || !phoneDigits.startsWith('0')) {
-        newErrors.phone = 'Telefon numarası 11 haneli olmalı ve 0 ile başlamalıdır (örn: 05321234567)';
+        newErrors.phone = t('createRequest.phoneFormat');
       }
     }
 
     if (formData.age && (isNaN(Number(formData.age)) || Number(formData.age) < 0 || Number(formData.age) > 150)) {
-      newErrors.age = 'Geçerli bir yaş giriniz';
+      newErrors.age = t('createRequest.ageInvalid');
     }
 
     if (formData.useExistingAddress) {
       if (!formData.selectedExistingAddress) {
-        newErrors.selectedExistingAddress = 'Lütfen bir adres seçiniz';
+        newErrors.selectedExistingAddress = t('createRequest.addressSelectRequired');
       }
     } else {
       if (!formData.city.trim()) {
-        newErrors.city = 'Şehir gereklidir';
+        newErrors.city = t('createRequest.cityRequired');
       }
       // İlçe zorunlu değil, şehir merkez koordinatları kullanılabilir
     }
@@ -356,7 +367,7 @@ const CreateRequestForm = ({ onClose, onAddRequest, existingRequests = [] }: Cre
         <div className="flex items-center justify-between mb-6">
           <h2 className="text-2xl md:text-3xl font-bold text-gray-800 dark:text-gray-100 flex items-center gap-2">
             <UserPlus size={28} className="text-blue-600 dark:text-blue-400" />
-            Yeni Talep Ekle
+            {t('createRequest.addRequest')}
           </h2>
           <button
             onClick={onClose}
@@ -370,7 +381,7 @@ const CreateRequestForm = ({ onClose, onAddRequest, existingRequests = [] }: Cre
           {/* İsim */}
           <div>
             <label className="block text-gray-700 dark:text-gray-300 font-semibold mb-2">
-              İsim Soyisim <span className="text-red-500">*</span>
+              {t('createRequest.nameLabel')} <span className="text-red-500">*</span>
             </label>
             <input
               type="text"
@@ -379,7 +390,7 @@ const CreateRequestForm = ({ onClose, onAddRequest, existingRequests = [] }: Cre
               className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-gray-100 dark:border-gray-600 ${
                 errors.name ? 'border-red-500 dark:border-red-500' : 'border-gray-300 dark:border-gray-600'
               }`}
-              placeholder="Örn: Ayşe Yılmaz"
+              placeholder={t('createRequest.namePlaceholder')}
             />
             {errors.name && <p className="text-red-500 dark:text-red-400 text-sm mt-1">{errors.name}</p>}
           </div>
@@ -388,7 +399,7 @@ const CreateRequestForm = ({ onClose, onAddRequest, existingRequests = [] }: Cre
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="block text-gray-700 dark:text-gray-300 font-semibold mb-2">
-                Talep Tipi <span className="text-red-500">*</span>
+                {t('createRequest.requestType')} <span className="text-red-500">*</span>
               </label>
               <select
                 value={formData.type}
@@ -397,7 +408,7 @@ const CreateRequestForm = ({ onClose, onAddRequest, existingRequests = [] }: Cre
               >
                 {requestTypes.map((type) => (
                   <option key={type} value={type}>
-                    {type}
+                    {t(`createRequest.${requestTypeKeys[type]}`)}
                   </option>
                 ))}
               </select>
@@ -405,16 +416,16 @@ const CreateRequestForm = ({ onClose, onAddRequest, existingRequests = [] }: Cre
 
             <div>
               <label className="block text-gray-700 dark:text-gray-300 font-semibold mb-2">
-                Öncelik <span className="text-red-500">*</span>
+                {t('createRequest.priority')} <span className="text-red-500">*</span>
               </label>
               <select
                 value={formData.priority}
                 onChange={(e) => setFormData({ ...formData, priority: e.target.value as 'Yüksek' | 'Orta' | 'Düşük' })}
                 className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
               >
-                <option value="Düşük">Düşük</option>
-                <option value="Orta">Orta</option>
-                <option value="Yüksek">Yüksek</option>
+                <option value="Düşük">{t('priority.low')}</option>
+                <option value="Orta">{t('priority.medium')}</option>
+                <option value="Yüksek">{t('priority.high')}</option>
               </select>
             </div>
           </div>
@@ -424,7 +435,7 @@ const CreateRequestForm = ({ onClose, onAddRequest, existingRequests = [] }: Cre
             <div>
               <label className="block text-gray-700 dark:text-gray-300 font-semibold mb-2 flex items-center gap-2">
                 <Phone size={18} />
-                Telefon <span className="text-red-500">*</span>
+                {t('createRequest.phoneLabel')} <span className="text-red-500">*</span>
               </label>
               <input
                 type="tel"
@@ -433,7 +444,7 @@ const CreateRequestForm = ({ onClose, onAddRequest, existingRequests = [] }: Cre
                 className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-gray-100 dark:border-gray-600 ${
                   errors.phone ? 'border-red-500 dark:border-red-500' : 'border-gray-300 dark:border-gray-600'
                 }`}
-                placeholder="0555 000 00 00"
+                placeholder={t('createRequest.phonePlaceholder')}
               />
               {errors.phone && <p className="text-red-500 dark:text-red-400 text-sm mt-1">{errors.phone}</p>}
             </div>
@@ -441,7 +452,7 @@ const CreateRequestForm = ({ onClose, onAddRequest, existingRequests = [] }: Cre
             <div>
               <label className="block text-gray-700 dark:text-gray-300 font-semibold mb-2 flex items-center gap-2">
                 <Calendar size={18} />
-                Yaş
+                {t('createRequest.ageLabel')}
               </label>
               <input
                 type="number"
@@ -450,7 +461,7 @@ const CreateRequestForm = ({ onClose, onAddRequest, existingRequests = [] }: Cre
                 className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-gray-100 dark:border-gray-600 ${
                   errors.age ? 'border-red-500 dark:border-red-500' : 'border-gray-300 dark:border-gray-600'
                 }`}
-                placeholder="Örn: 72"
+                placeholder={t('createRequest.agePlaceholder')}
                 min="0"
                 max="150"
               />
@@ -460,15 +471,15 @@ const CreateRequestForm = ({ onClose, onAddRequest, existingRequests = [] }: Cre
 
           {/* Cinsiyet */}
           <div>
-            <label className="block text-gray-700 dark:text-gray-300 font-semibold mb-2">Cinsiyet</label>
+            <label className="block text-gray-700 dark:text-gray-300 font-semibold mb-2">{t('createRequest.genderLabel')}</label>
             <select
               value={formData.gender}
               onChange={(e) => setFormData({ ...formData, gender: e.target.value })}
               className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
             >
-              <option value="">Seçiniz</option>
-              <option value="Kadın">Kadın</option>
-              <option value="Erkek">Erkek</option>
+              <option value="">{t('createRequest.selectOption')}</option>
+              <option value="Kadın">{t('createRequest.genderFemale')}</option>
+              <option value="Erkek">{t('createRequest.genderMale')}</option>
             </select>
           </div>
 
@@ -484,14 +495,14 @@ const CreateRequestForm = ({ onClose, onAddRequest, existingRequests = [] }: Cre
               />
               <label htmlFor="useExistingAddress" className="text-gray-700 dark:text-gray-300 font-semibold flex items-center gap-2">
                 <History size={18} />
-                Önceki taleplerden adres seç
+                {t('createRequest.useExistingAddress')}
               </label>
             </div>
 
             {formData.useExistingAddress ? (
               <div>
                 <label className="block text-gray-700 dark:text-gray-300 font-semibold mb-2">
-                  Adres Seçiniz <span className="text-red-500">*</span>
+                  {t('createRequest.selectAddress')} <span className="text-red-500">*</span>
                 </label>
                 <select
                   value={formData.selectedExistingAddress}
@@ -500,7 +511,7 @@ const CreateRequestForm = ({ onClose, onAddRequest, existingRequests = [] }: Cre
                     errors.selectedExistingAddress ? 'border-red-500 dark:border-red-500' : 'border-gray-300 dark:border-gray-600'
                   }`}
                 >
-                  <option value="">Adres seçiniz...</option>
+                  <option value="">{t('createRequest.selectAddressPlaceholder')}</option>
                   {uniqueAddresses.map((addr) => (
                     <option key={addr.id} value={addr.id.toString()}>
                       {addr.name} - {addr.address}
@@ -511,7 +522,7 @@ const CreateRequestForm = ({ onClose, onAddRequest, existingRequests = [] }: Cre
                   <p className="text-red-500 dark:text-red-400 text-sm mt-1">{errors.selectedExistingAddress}</p>
                 )}
                 {uniqueAddresses.length === 0 && (
-                  <p className="text-gray-500 dark:text-gray-400 text-sm mt-1">Henüz kayıtlı adres bulunmamaktadır.</p>
+                  <p className="text-gray-500 dark:text-gray-400 text-sm mt-1">{t('createRequest.noSavedAddress')}</p>
                 )}
               </div>
             ) : (
@@ -521,7 +532,7 @@ const CreateRequestForm = ({ onClose, onAddRequest, existingRequests = [] }: Cre
                   <div>
                     <label className="block text-gray-700 dark:text-gray-300 font-semibold mb-2 flex items-center gap-2">
                       <MapPin size={18} />
-                      Şehir <span className="text-red-500">*</span>
+                      {t('createRequest.city')} <span className="text-red-500">*</span>
                     </label>
                     <select
                       value={formData.city}
@@ -530,7 +541,7 @@ const CreateRequestForm = ({ onClose, onAddRequest, existingRequests = [] }: Cre
                         errors.city ? 'border-red-500 dark:border-red-500' : 'border-gray-300 dark:border-gray-600'
                       }`}
                     >
-                      <option value="">Şehir seçiniz...</option>
+                      <option value="">{t('createRequest.selectCity')}</option>
                       {Object.keys(turkishCities).sort().map((city) => (
                         <option key={city} value={city}>
                           {city}
@@ -542,7 +553,7 @@ const CreateRequestForm = ({ onClose, onAddRequest, existingRequests = [] }: Cre
 
                   <div>
                     <label className="block text-gray-700 dark:text-gray-300 font-semibold mb-2 flex items-center gap-2">
-                      İlçe
+                      {t('createRequest.district')}
                       {loadingDistricts && <Loader2 size={16} className="animate-spin text-blue-500 dark:text-blue-400" />}
                     </label>
                     <select
@@ -554,7 +565,7 @@ const CreateRequestForm = ({ onClose, onAddRequest, existingRequests = [] }: Cre
                       } ${!formData.city || (availableDistricts.length === 0 && !loadingDistricts) ? 'bg-gray-100 dark:bg-gray-700 cursor-not-allowed' : ''}`}
                     >
                       <option value="">
-                        {!formData.city ? 'Önce şehir seçiniz...' : loadingDistricts ? 'İlçeler yükleniyor...' : availableDistricts.length === 0 ? 'İlçe bilgisi yok' : 'İlçe seçiniz (opsiyonel)...'}
+                        {!formData.city ? t('createRequest.districtSelectCityFirst') : loadingDistricts ? t('createRequest.districtLoading') : availableDistricts.length === 0 ? t('createRequest.districtNone') : t('createRequest.districtSelectOptional')}
                       </option>
                       {availableDistricts.map((district) => (
                         <option key={district} value={district}>
@@ -564,7 +575,7 @@ const CreateRequestForm = ({ onClose, onAddRequest, existingRequests = [] }: Cre
                     </select>
                     {errors.district && <p className="text-red-500 dark:text-red-400 text-sm mt-1">{errors.district}</p>}
                     {formData.city && availableDistricts.length === 0 && !loadingDistricts && (
-                      <p className="text-gray-500 dark:text-gray-400 text-sm mt-1">Bu şehir için ilçe bilgisi bulunmamaktadır. İlçe alanını boş bırakabilirsiniz.</p>
+                      <p className="text-gray-500 dark:text-gray-400 text-sm mt-1">{t('createRequest.noDistrictInfo')}</p>
                     )}
                   </div>
                 </div>
@@ -573,7 +584,7 @@ const CreateRequestForm = ({ onClose, onAddRequest, existingRequests = [] }: Cre
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-gray-700 dark:text-gray-300 font-semibold mb-2 flex items-center gap-2">
-                      Mahalle
+                      {t('createRequest.neighborhood')}
                       {loadingNeighborhoods && <Loader2 size={16} className="animate-spin text-blue-500 dark:text-blue-400" />}
                     </label>
                     {formData.district && availableNeighborhoods.length > 0 ? (
@@ -584,7 +595,7 @@ const CreateRequestForm = ({ onClose, onAddRequest, existingRequests = [] }: Cre
                         className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                       >
                         <option value="">
-                          {loadingNeighborhoods ? 'Mahalleler yükleniyor...' : 'Mahalle seçiniz (opsiyonel)...'}
+                          {loadingNeighborhoods ? t('createRequest.neighborhoodLoading') : t('createRequest.neighborhoodSelectOptional')}
                         </option>
                         {availableNeighborhoods.map((neighborhood) => (
                           <option key={neighborhood} value={neighborhood}>
@@ -598,20 +609,20 @@ const CreateRequestForm = ({ onClose, onAddRequest, existingRequests = [] }: Cre
                         value={formData.neighborhood}
                         onChange={(e) => setFormData({ ...formData, neighborhood: e.target.value })}
                         className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                        placeholder={formData.district ? 'Mahalle yazın veya seçin...' : 'Önce ilçe seçiniz veya mahalle yazın...'}
+                        placeholder={formData.district ? t('createRequest.neighborhoodTypeOrSelect') : t('createRequest.neighborhoodSelectDistrictFirst')}
                         disabled={loadingNeighborhoods}
                       />
                     )}
                   </div>
 
                   <div>
-                    <label className="block text-gray-700 dark:text-gray-300 font-semibold mb-2">Sokak</label>
+                    <label className="block text-gray-700 dark:text-gray-300 font-semibold mb-2">{t('createRequest.street')}</label>
                     <input
                       type="text"
                       value={formData.street}
                       onChange={(e) => setFormData({ ...formData, street: e.target.value })}
                       className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      placeholder="Örn: Moda Caddesi"
+                      placeholder={t('createRequest.streetPlaceholder')}
                     />
                   </div>
                 </div>
@@ -620,14 +631,14 @@ const CreateRequestForm = ({ onClose, onAddRequest, existingRequests = [] }: Cre
                 <div>
                   <label className="block text-gray-700 dark:text-gray-300 font-semibold mb-2 flex items-center gap-2">
                     <Building size={18} />
-                    Apartman No
+                    {t('createRequest.apartmentNo')}
                   </label>
                   <input
                     type="text"
                     value={formData.apartmentNo}
                     onChange={(e) => setFormData({ ...formData, apartmentNo: e.target.value })}
                     className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    placeholder="Örn: 15 Daire 3"
+                    placeholder={t('createRequest.apartmentPlaceholder')}
                   />
                 </div>
               </div>
@@ -638,13 +649,13 @@ const CreateRequestForm = ({ onClose, onAddRequest, existingRequests = [] }: Cre
           <div>
             <label className="block text-gray-700 dark:text-gray-300 font-semibold mb-2 flex items-center gap-2">
               <FileText size={18} />
-              Notlar
+              {t('createRequest.notes')}
             </label>
             <textarea
               value={formData.notes}
               onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
               className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-              placeholder="Talep hakkında ek bilgiler..."
+              placeholder={t('createRequest.notesPlaceholder')}
               rows={4}
             />
           </div>
@@ -659,12 +670,12 @@ const CreateRequestForm = ({ onClose, onAddRequest, existingRequests = [] }: Cre
               {loadingCoordinates ? (
                 <>
                   <Loader2 size={20} className="animate-spin" />
-                  Koordinatlar alınıyor...
+                  {t('createRequest.loadingCoordinates')}
                 </>
               ) : (
                 <>
                   <UserPlus size={20} />
-                  Talep Oluştur
+                  {t('createRequest.createRequest')}
                 </>
               )}
             </button>
@@ -673,7 +684,7 @@ const CreateRequestForm = ({ onClose, onAddRequest, existingRequests = [] }: Cre
               onClick={onClose}
               className="flex-1 bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 py-3 rounded-lg font-semibold transition-colors"
             >
-              İptal
+              {t('common.cancel')}
             </button>
           </div>
         </form>

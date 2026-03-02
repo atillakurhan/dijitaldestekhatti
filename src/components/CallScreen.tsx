@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Phone, Video, MessageCircle, User, Moon, Sun } from 'lucide-react';
 import { useTheme } from '../contexts/ThemeContext';
 
@@ -25,6 +26,7 @@ const volunteers = [
 ];
 
 const CallScreen = ({ onEndCall }: CallScreenProps) => {
+  const { t } = useTranslation();
   const { theme, toggleTheme } = useTheme();
   const [selectedVolunteer, setSelectedVolunteer] = useState<string>('');
   const [callTime, setCallTime] = useState(0);
@@ -55,11 +57,11 @@ const CallScreen = ({ onEndCall }: CallScreenProps) => {
           <button 
             onClick={toggleTheme}
             className="px-4 py-2 rounded-lg bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors flex items-center gap-2 shadow-md"
-            title={theme === 'dark' ? 'Açık Moda Geç' : 'Karanlık Moda Geç'}
+            title={theme === 'dark' ? t('common.switchToLight') : t('common.switchToDark')}
           >
             {theme === 'dark' ? <Sun size={20} /> : <Moon size={20} />}
             <span className="text-sm md:text-base font-semibold">
-              {theme === 'dark' ? 'Açık Mod' : 'Karanlık Mod'}
+              {theme === 'dark' ? t('common.lightMode') : t('common.darkMode')}
             </span>
           </button>
         </div>
@@ -68,8 +70,8 @@ const CallScreen = ({ onEndCall }: CallScreenProps) => {
             <div className="w-32 h-32 md:w-48 md:h-48 bg-blue-500 rounded-full mx-auto mb-6 flex items-center justify-center">
               <User size={80} className="md:w-24 md:h-24" />
             </div>
-            <h2 className="text-3xl md:text-4xl font-bold mb-2">{selectedVolunteer || 'Bağlanıyor...'}</h2>
-            <p className="text-xl md:text-2xl text-gray-300">Görüşme başladı...</p>
+            <h2 className="text-3xl md:text-4xl font-bold mb-2">{selectedVolunteer || t('call.connecting')}</h2>
+            <p className="text-xl md:text-2xl text-gray-300">{t('call.callStarted')}</p>
             <p className="text-lg md:text-xl text-gray-400 mt-2">{formatTime(callTime)}</p>
           </div>
 

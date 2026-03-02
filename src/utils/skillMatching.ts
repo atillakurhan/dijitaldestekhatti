@@ -54,10 +54,9 @@ export const findMatchingVolunteers = (
 
 // Bildirim gönder (gerçek uygulamada WebSocket veya push notification kullanılabilir)
 export const notifyMatchingVolunteers = (
-  request: Request,
-  matchingVolunteers: Volunteer[]
+  _request: Request,
+  _matchingVolunteers: Volunteer[]
 ): void => {
   // Gerçek uygulamada burada WebSocket veya push notification gönderilir
-  // Örnek: sendPushNotification(volunteer.id, `Yeni ${request.type} talebi: ${request.name}`);
 };
 

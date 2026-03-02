@@ -1,11 +1,12 @@
 import { useState, useEffect } from 'react';
-import { UserCheck, UserX, Mail, Clock, Users, CheckCircle, XCircle, RefreshCw, Shield, ShieldOff, Search, BarChart3 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { UserCheck, UserX, Mail, Clock, Users, CheckCircle, RefreshCw, Shield, ShieldOff, Search, BarChart3 } from 'lucide-react';
 import { Volunteer } from '../types';
 import AdminDashboard from './AdminDashboard';
 
 // API URL helper
 const getApiUrl = () => {
-  const envUrl = import.meta.env.VITE_API_URL;
+  const envUrl = (import.meta as any).env?.VITE_API_URL;
   if (envUrl) {
     return envUrl.endsWith('/api') ? envUrl : `${envUrl}/api`;
   }
@@ -27,6 +28,7 @@ interface AllVolunteer extends Volunteer {
 }
 
 const AdminPanel = () => {
+  const { t, i18n } = useTranslation();
   const [activeTab, setActiveTab] = useState<'dashboard' | 'pending' | 'all'>('dashboard');
   const [pendingVolunteers, setPendingVolunteers] = useState<PendingVolunteer[]>([]);
   const [allVolunteers, setAllVolunteers] = useState<AllVolunteer[]>([]);
@@ -55,18 +57,18 @@ const AdminPanel = () => {
       });
 
       if (response.status === 403) {
-        setMessage({ type: 'error', text: 'Admin yetkisi gerekli' });
+        setMessage({ type: 'error', text: t('admin.adminRequired') });
         return;
       }
 
       if (!response.ok) {
-        throw new Error('Başvurular yüklenemedi');
+        throw new Error(t('admin.applicationsLoadError'));
       }
 
       const data = await response.json();
       setPendingVolunteers(data);
     } catch (error: any) {
-      setMessage({ type: 'error', text: error.message || 'Başvurular yüklenemedi' });
+      setMessage({ type: 'error', text: error.message || t('admin.applicationsLoadError') });
     } finally {
       setIsLoading(false);
     }
@@ -81,7 +83,7 @@ const AdminPanel = () => {
       });
 
       if (response.status === 403) {
-        setMessage({ type: 'error', text: 'Admin yetkisi gerekli' });
+        setMessage({ type: 'error', text: t('admin.adminRequired') });
         return;
       }
 
@@ -92,24 +94,24 @@ const AdminPanel = () => {
           if (contentType && contentType.includes('application/json')) {
             error = await response.json();
           } else {
-            const text = await response.text();
-            throw new Error(`Sunucu hatası: ${response.status} ${response.statusText}`);
+            await response.text();
+            throw new Error(t('admin.serverError', { status: response.status, statusText: response.statusText }));
           }
         } catch (parseError) {
-          throw new Error(`Sunucu hatası: ${response.status} ${response.statusText}`);
+          throw new Error(t('admin.serverError', { status: response.status, statusText: response.statusText }));
         }
-        throw new Error(error?.error || 'Gönüllüler yüklenemedi');
+        throw new Error(error?.error || t('admin.volunteersLoadError'));
       }
 
       const contentType = response.headers.get('content-type');
       if (!contentType || !contentType.includes('application/json')) {
-        throw new Error('Geçersiz yanıt formatı');
+        throw new Error(t('admin.invalidResponseFormat'));
       }
 
       const data = await response.json();
       setAllVolunteers(data);
     } catch (error: any) {
-      setMessage({ type: 'error', text: error.message || 'Gönüllüler yüklenemedi' });
+      setMessage({ type: 'error', text: error.message || t('admin.volunteersLoadError') });
     } finally {
       setIsLoading(false);
     }
@@ -132,21 +134,21 @@ const AdminPanel = () => {
           if (contentType && contentType.includes('application/json')) {
             error = await response.json();
           } else {
-            const text = await response.text();
-            throw new Error(`Sunucu hatası: ${response.status} ${response.statusText}`);
+            await response.text();
+            throw new Error(t('admin.serverError', { status: response.status, statusText: response.statusText }));
           }
         } catch (parseError) {
           throw new Error(`Sunucu hatası: ${response.status} ${response.statusText}`);
         }
-        throw new Error(error.error || 'Onaylama başarısız');
+        throw new Error(error.error || t('admin.approveFailed'));
       }
 
       const result = await response.json();
       setMessage({ 
         type: 'success', 
         text: result.emailSent 
-          ? 'Gönüllü onaylandı ve email gönderildi' 
-          : 'Gönüllü onaylandı (email gönderilemedi)' 
+          ? t('adminPanel.approvedEmailSent') 
+          : t('adminPanel.approvedEmailNotSent') 
       });
       
       // Listeyi güncelle
@@ -158,7 +160,7 @@ const AdminPanel = () => {
       
       setTimeout(() => setMessage(null), 5000);
     } catch (error: any) {
-      setMessage({ type: 'error', text: error.message || 'Onaylama başarısız' });
+      setMessage({ type: 'error', text: error.message || t('admin.approveFailed') });
       setTimeout(() => setMessage(null), 5000);
     } finally {
       setProcessingId(null);
@@ -166,7 +168,7 @@ const AdminPanel = () => {
   };
 
   const rejectVolunteer = async (id: number) => {
-    if (!confirm('Bu başvuruyu reddetmek istediğinizden emin misiniz?')) {
+    if (!confirm(t('admin.rejectConfirm'))) {
       return;
     }
 
@@ -181,23 +183,23 @@ const AdminPanel = () => {
         headers: {
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify({ reason: 'Admin tarafından reddedildi' }),
+        body: JSON.stringify({ reason: t('admin.rejectedByAdmin') }),
         credentials: 'include'
       });
 
       if (!response.ok) {
         const error = await response.json();
-        throw new Error(error.error || 'Reddetme başarısız');
+        throw new Error(error.error || t('admin.rejectFailed'));
       }
 
-      setMessage({ type: 'success', text: 'Başvuru reddedildi' });
+      setMessage({ type: 'success', text: t('admin.rejected') });
       
       // Listeyi güncelle
       setPendingVolunteers(prev => prev.filter(v => v.id !== id));
       
       setTimeout(() => setMessage(null), 5000);
     } catch (error: any) {
-      setMessage({ type: 'error', text: error.message || 'Reddetme başarısız' });
+      setMessage({ type: 'error', text: error.message || t('admin.rejectFailed') });
       setTimeout(() => setMessage(null), 5000);
     } finally {
       setProcessingId(null);
@@ -205,7 +207,7 @@ const AdminPanel = () => {
   };
 
   const toggleAdmin = async (id: number, currentIsAdmin: boolean) => {
-    if (!confirm(`${currentIsAdmin ? 'Admin yetkisini kaldırmak' : 'Admin yetkisi vermek'} istediğinizden emin misiniz?`)) {
+    if (!confirm(currentIsAdmin ? t('admin.confirmRevokeAdmin') : t('admin.confirmGrantAdmin'))) {
       return;
     }
 
@@ -240,24 +242,24 @@ const AdminPanel = () => {
           } else {
             const text = await response.text();
             console.error('Non-JSON response:', text.substring(0, 200));
-            throw new Error(`Sunucu hatası: ${response.status} ${response.statusText}`);
+            throw new Error(t('admin.serverError', { status: response.status, statusText: response.statusText }));
           }
         } catch (parseError: any) {
-          throw new Error(`Sunucu hatası: ${response.status} ${response.statusText}. ${parseError.message}`);
+          throw new Error(t('admin.serverError', { status: response.status, statusText: response.statusText }));
         }
-        throw new Error(error?.error || 'İşlem başarısız');
+        throw new Error(error?.error || t('admin.operationFailed'));
       }
 
       if (!contentType || !contentType.includes('application/json')) {
         const text = await response.text();
         console.error('Non-JSON success response:', text.substring(0, 200));
-        throw new Error('Geçersiz yanıt formatı');
+        throw new Error(t('admin.invalidResponseFormat'));
       }
 
       const result = await response.json();
       setMessage({ 
         type: 'success', 
-        text: result.message || (currentIsAdmin ? 'Admin yetkisi kaldırıldı' : 'Admin yetkisi verildi')
+        text: result.message || (currentIsAdmin ? t('admin.revoked') : t('admin.granted'))
       });
       
       // Listeyi güncelle
@@ -270,7 +272,7 @@ const AdminPanel = () => {
       console.error('Admin toggle error:', error);
       setMessage({ 
         type: 'error', 
-        text: error.message || 'İşlem başarısız. Lütfen server\'ın çalıştığından emin olun.' 
+        text: error.message || t('admin.operationFailed') 
       });
       setTimeout(() => setMessage(null), 5000);
     } finally {
@@ -279,9 +281,10 @@ const AdminPanel = () => {
   };
 
   const formatDate = (dateString?: string) => {
-    if (!dateString) return 'Bilinmiyor';
+    if (!dateString) return t('common.unknown');
     const date = new Date(dateString);
-    return date.toLocaleDateString('tr-TR', {
+    const locale = i18n.language === 'en' ? 'en-US' : 'tr-TR';
+    return date.toLocaleDateString(locale, {
       year: 'numeric',
       month: 'long',
       day: 'numeric',
@@ -299,7 +302,7 @@ const AdminPanel = () => {
   if (isLoading && (activeTab === 'pending' || activeTab === 'all')) {
     return (
       <div className="flex items-center justify-center h-64 w-full">
-        <div className="text-gray-500 dark:text-gray-400">Yükleniyor...</div>
+        <div className="text-gray-500 dark:text-gray-400">{t('common.loading')}</div>
       </div>
     );
   }
@@ -309,10 +312,10 @@ const AdminPanel = () => {
       <div className="flex items-center justify-between flex-wrap gap-4 mb-6">
         <div>
           <h2 className="text-2xl md:text-3xl font-bold text-gray-800 dark:text-gray-100">
-            Admin Paneli
+            {t('adminPanel.adminPanelTitle')}
           </h2>
           <p className="text-gray-600 dark:text-gray-400 mt-1">
-            Gönüllü ve Başvuruları Yönetin
+            {t('adminPanel.manageVolunteers')}
           </p>
         </div>
         <button
@@ -323,7 +326,7 @@ const AdminPanel = () => {
           className="px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-lg transition-colors flex items-center gap-2 whitespace-nowrap"
         >
           <RefreshCw size={18} />
-          Yenile
+          {t('adminPanel.refresh')}
         </button>
       </div>
 
@@ -349,7 +352,7 @@ const AdminPanel = () => {
           }`}
         >
           <Clock size={18} className="inline mr-2" />
-          Bekleyen Başvurular ({pendingVolunteers.length})
+          {t('admin.pendingApplications')} ({pendingVolunteers.length})
         </button>
         <button
           onClick={() => setActiveTab('all')}
@@ -360,7 +363,7 @@ const AdminPanel = () => {
           }`}
         >
           <Users size={18} className="inline mr-2" />
-          Tüm Gönüllüler ({allVolunteers.length})
+          {t('adminPanel.allVolunteersCount', { count: allVolunteers.length })}
         </button>
       </div>
 
@@ -384,14 +387,14 @@ const AdminPanel = () => {
       {activeTab === 'pending' && (
         <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6 transition-colors w-full min-h-[400px] block">
           <h3 className="text-xl font-bold mb-4 text-gray-800 dark:text-gray-100">
-            Bekleyen Başvurular
+            {t('adminPanel.pendingTitle')}
           </h3>
 
         {pendingVolunteers.length === 0 ? (
           <div className="text-center py-12">
             <CheckCircle size={48} className="mx-auto mb-4 text-green-500 opacity-50" />
             <p className="text-gray-500 dark:text-gray-400 text-lg">
-              Bekleyen başvuru bulunmamaktadır
+              {t('adminPanel.noPending')}
             </p>
           </div>
         ) : (
@@ -424,7 +427,7 @@ const AdminPanel = () => {
                     </div>
                     <div className="mt-3 flex items-center gap-2 text-xs text-gray-500 dark:text-gray-500">
                       <Clock size={14} />
-                      Başvuru Tarihi: {formatDate(volunteer.createdAt)}
+                      {t('adminPanel.applicationDate')} {formatDate(volunteer.createdAt)}
                     </div>
                     {volunteer.skills && volunteer.skills.length > 0 && (
                       <div className="mt-2 flex flex-wrap gap-2">
@@ -446,7 +449,7 @@ const AdminPanel = () => {
                       className="px-4 py-2 bg-green-500 hover:bg-green-600 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-lg transition-colors flex items-center gap-2"
                     >
                       <UserCheck size={18} />
-                      Onayla
+                      {t('admin.approve')}
                     </button>
                     <button
                       onClick={() => rejectVolunteer(volunteer.id)}
@@ -454,7 +457,7 @@ const AdminPanel = () => {
                       className="px-4 py-2 bg-red-500 hover:bg-red-600 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-lg transition-colors flex items-center gap-2"
                     >
                       <UserX size={18} />
-                      Reddet
+                      {t('admin.reject')}
                     </button>
                   </div>
                 </div>
@@ -470,13 +473,13 @@ const AdminPanel = () => {
         <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6 transition-colors w-full min-h-[400px] block">
           <div className="flex items-center justify-between mb-4 flex-wrap gap-4">
             <h3 className="text-xl font-bold text-gray-800 dark:text-gray-100">
-              Tüm Gönüllüler
+              {t('adminPanel.allVolunteersTitle')}
             </h3>
             <div className="relative flex-1 max-w-md">
               <Search size={18} className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
               <input
                 type="text"
-                placeholder="İsim veya email ile ara..."
+                placeholder={t('adminPanel.searchPlaceholder')}
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -488,7 +491,7 @@ const AdminPanel = () => {
             <div className="text-center py-12">
               <Users size={48} className="mx-auto mb-4 text-gray-400 opacity-50" />
               <p className="text-gray-500 dark:text-gray-400 text-lg">
-                {searchTerm ? 'Arama sonucu bulunamadı' : 'Gönüllü bulunamadı'}
+                {searchTerm ? t('adminPanel.searchNoResults') : t('adminPanel.noVolunteers')}
               </p>
             </div>
           ) : (
@@ -522,7 +525,7 @@ const AdminPanel = () => {
                             )}
                             {volunteer.isApproved === 0 && (
                               <span className="px-2 py-1 bg-orange-500 text-white rounded text-xs font-semibold">
-                                Beklemede
+                                {t('volunteer.pending')}
                               </span>
                             )}
                           </div>
@@ -541,12 +544,12 @@ const AdminPanel = () => {
                         {volunteer.createdAt && (
                           <>
                             <Clock size={14} />
-                            Kayıt: {formatDate(volunteer.createdAt)}
+                            {t('adminPanel.registered')} {formatDate(volunteer.createdAt)}
                           </>
                         )}
                         {volunteer.isActive && (
                           <span className="text-green-600 dark:text-green-400">
-                            ● Aktif
+                            ● {t('volunteer.active')}
                           </span>
                         )}
                         {volunteer.availabilityStatus && (
@@ -555,9 +558,9 @@ const AdminPanel = () => {
                             volunteer.availabilityStatus === 'busy' ? 'text-orange-600' :
                             'text-gray-600'
                           }`}>
-                            {volunteer.availabilityStatus === 'available' ? 'Müsait' :
-                             volunteer.availabilityStatus === 'busy' ? 'Meşgul' :
-                             'Çevrimdışı'}
+                            {volunteer.availabilityStatus === 'available' ? t('volunteer.statusAvailable') :
+                             volunteer.availabilityStatus === 'busy' ? t('volunteer.statusBusy') :
+                             t('volunteer.statusOffline')}
                           </span>
                         )}
                       </div>
@@ -580,20 +583,20 @@ const AdminPanel = () => {
                           onClick={() => toggleAdmin(volunteer.id, true)}
                           disabled={processingId === volunteer.id}
                           className="px-4 py-2 bg-red-500 hover:bg-red-600 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-lg transition-colors flex items-center gap-2"
-                          title="Admin yetkisini kaldır"
+                          title={t('admin.revokeTitle')}
                         >
                           <ShieldOff size={18} />
-                          Admin Kaldır
+                          {t('admin.revokeAdminButton')}
                         </button>
                       ) : (
                         <button
                           onClick={() => toggleAdmin(volunteer.id, false)}
                           disabled={processingId === volunteer.id}
                           className="px-4 py-2 bg-purple-500 hover:bg-purple-600 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-lg transition-colors flex items-center gap-2"
-                          title="Admin yetkisi ver"
+                          title={t('admin.grantTitle')}
                         >
                           <Shield size={18} />
-                          Admin Yap
+                          {t('admin.grantAdminButton')}
                         </button>
                       )}
                     </div>

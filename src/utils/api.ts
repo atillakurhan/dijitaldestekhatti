@@ -1,8 +1,7 @@
-import { Volunteer } from '../types';
+import { Volunteer, Request, Announcement } from '../types';
 
 // API URL'ini dinamik olarak belirle
-// Eğer frontend IP adresinden çalışıyorsa, backend'i de aynı IP'den çağır
-const getApiBaseUrl = () => {
+export const getApiBaseUrl = () => {
   // Environment variable varsa onu kullan
   const envUrl = (import.meta as any).env?.VITE_API_URL;
   if (envUrl) {
@@ -66,6 +65,10 @@ export const volunteersApi = {
     method: 'POST',
   }),
   getMe: () => apiRequest<Volunteer | null>('/volunteers/me'),
+  updatePreferredLanguage: (lang: 'tr' | 'en') => apiRequest<{ preferredLanguage: string }>('/volunteers/me', {
+    method: 'PATCH',
+    body: JSON.stringify({ preferredLanguage: lang }),
+  }),
   update: (id: number, data: any) => apiRequest<Volunteer>(`/volunteers/${id}`, {
     method: 'PUT',
     body: JSON.stringify(data),
@@ -74,8 +77,8 @@ export const volunteersApi = {
 
 // Requests API
 export const requestsApi = {
-  getAll: () => apiRequest('/requests'),
-  create: (data: any) => apiRequest('/requests', {
+  getAll: () => apiRequest<Request[]>('/requests'),
+  create: (data: any) => apiRequest<Request>('/requests', {
     method: 'POST',
     body: JSON.stringify(data),
   }),
@@ -90,12 +93,12 @@ export const requestsApi = {
 
 // Announcements API
 export const announcementsApi = {
-  getAll: () => apiRequest('/announcements'),
-  create: (data: any) => apiRequest('/announcements', {
+  getAll: (lang?: 'tr' | 'en') => apiRequest<Announcement[]>(lang ? `/announcements?lang=${lang}` : '/announcements'),
+  create: (data: any) => apiRequest<Announcement>('/announcements', {
     method: 'POST',
     body: JSON.stringify(data),
   }),
-  update: (id: number, data: any) => apiRequest(`/announcements/${id}`, {
+  update: (id: number, data: any) => apiRequest<Announcement>(`/announcements/${id}`, {
     method: 'PUT',
     body: JSON.stringify(data),
   }),

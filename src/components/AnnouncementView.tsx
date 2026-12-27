@@ -31,17 +31,16 @@ const AnnouncementView = () => {
     <>
       {/* Duyuru Butonu - Acil duyuru varsa vurgula */}
       {urgentAnnouncements.length > 0 && (
-        <div className="mb-6">
+        <div>
           <button
             onClick={() => setIsOpen(true)}
-            className="w-full bg-red-500 hover:bg-red-600 text-white rounded-2xl p-6 shadow-xl transition-all transform hover:scale-105 flex items-center justify-center gap-4"
+            className="w-full bg-amber-600 hover:bg-amber-700 text-white rounded-2xl p-4 shadow-md transition-colors flex items-center gap-4"
           >
-            <AlertCircle size={40} className="animate-pulse" />
+            <Megaphone size={32} className="flex-shrink-0" />
             <div className="text-left">
-              <p className="text-2xl md:text-3xl font-bold">{t('announcements.urgentAnnouncement')}</p>
-              <p className="text-lg md:text-xl opacity-90">{t('announcements.urgentCount', { count: urgentAnnouncements.length })}</p>
+              <p className="text-xl md:text-2xl font-bold">{t('announcements.urgentAnnouncement')}</p>
+              <p className="text-base md:text-lg">{t('announcements.urgentCount', { count: urgentAnnouncements.length })}</p>
             </div>
-            <Megaphone size={40} />
           </button>
         </div>
       )}

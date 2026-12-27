@@ -7,6 +7,7 @@ import { volunteersApi } from '../utils/api';
 import { useNavigate } from 'react-router-dom';
 import { useTheme } from '../contexts/ThemeContext';
 import LanguageSwitcher from './LanguageSwitcher';
+import { TANITIM } from '../demo';
 
 interface AuthScreenProps {
   volunteers: Volunteer[];
@@ -153,6 +154,18 @@ const AuthScreen = ({ setVolunteers: _setVolunteers, setIsAuthenticated, setCurr
           <p className="text-gray-600 dark:text-gray-400 transition-colors">{t('auth.secureLogin')}</p>
         </div>
 
+        {TANITIM ? (
+          <button
+            onClick={async () => {
+              const { enterAsVolunteer } = await import('../demo/demoApi');
+              enterAsVolunteer();
+              setIsAuthenticated(true);
+            }}
+            className="w-full bg-blue-600 hover:bg-blue-700 text-white py-4 rounded-xl font-bold text-lg transition-colors"
+          >
+            {t('auth.sampleVolunteer')}
+          </button>
+        ) : (<>
         {/* Tab Switcher */}
         <div className="flex gap-2 mb-6 bg-gray-100 dark:bg-gray-700 p-1 rounded-lg transition-colors">
           <button 
@@ -377,6 +390,7 @@ const AuthScreen = ({ setVolunteers: _setVolunteers, setIsAuthenticated, setCurr
             </p>
           </form>
         )}
+        </>)}
 
         <div className="mt-6 text-center">
           <button 

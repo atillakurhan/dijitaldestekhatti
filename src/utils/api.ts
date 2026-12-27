@@ -1,11 +1,12 @@
 import { Volunteer, Request, Announcement } from '../types';
+import { TANITIM } from '../demo';
 
 // API URL'ini dinamik olarak belirle
 export const getApiBaseUrl = () => {
   // Environment variable varsa onu kullan
-  const envUrl = (import.meta as any).env?.VITE_API_URL;
+  const envUrl = import.meta.env.VITE_API_URL;
   if (envUrl) {
-    return envUrl;
+    return envUrl.endsWith('/api') ? envUrl : `${envUrl}/api`;
   }
   
   // Frontend'in çalıştığı host'u al
@@ -25,6 +26,10 @@ const API_BASE_URL = getApiBaseUrl();
 
 // Generic API helper
 export async function apiRequest<T>(endpoint: string, options?: RequestInit): Promise<T> {
+  if (TANITIM) {
+    const { demoRequest } = await import('../demo/demoApi');
+    return demoRequest<T>(endpoint, options);
+  }
   try {
     const response = await fetch(`${API_BASE_URL}${endpoint}`, {
       headers: {
@@ -107,3 +112,18 @@ export const announcementsApi = {
   }),
 };
 
+// Admin API
+export const adminApi = {
+  stats: <T>(period: string) => apiRequest<T>(`/admin/stats?period=${period}`),
+  pendingVolunteers: () => apiRequest<Volunteer[]>('/admin/pending-volunteers'),
+  allVolunteers: () => apiRequest<Volunteer[]>('/admin/all-volunteers'),
+  approve: (id: number) => apiRequest<{ emailSent?: boolean }>(`/admin/approve-volunteer/${id}`, { method: 'POST' }),
+  reject: (id: number, reason: string) => apiRequest(`/admin/reject-volunteer/${id}`, {
+    method: 'POST',
+    body: JSON.stringify({ reason }),
+  }),
+  setAdmin: (id: number, isAdmin: boolean) => apiRequest(`/admin/toggle-admin/${id}`, {
+    method: 'POST',
+    body: JSON.stringify({ isAdmin }),
+  }),
+};

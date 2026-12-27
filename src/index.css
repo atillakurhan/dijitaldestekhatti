@@ -62,3 +62,6 @@
   animation: slide-in 0.3s ease-out;
 }
 
+
+.cerceve { scrollbar-width: none; }
+.cerceve::-webkit-scrollbar { display: none; }

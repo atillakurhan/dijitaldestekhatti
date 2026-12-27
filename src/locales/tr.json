@@ -68,6 +68,7 @@
     "urgentSection": "Acil Duyurular"
   },
   "auth": {
+    "sampleVolunteer": "Örnek gönüllüyle gir",
     "volunteerLogin": "Gönüllü Girişi",
     "secureLogin": "Güvenli Giriş Sistemi",
     "login": "Giriş Yap",
@@ -122,6 +123,7 @@
     "skill_other": "Diğer"
   },
   "volunteer": {
+    "feedbacksShort": "Geri bildirim",
     "panel": "Gönüllü Paneli",
     "dashboard": "Panel",
     "homePage": "Ana Sayfa",
@@ -197,6 +199,8 @@
     "lowPriority": "Düşük Öncelik"
   },
   "adminPanel": {
+    "overview": "Genel Bakış",
+    "allVolunteers": "Tüm Gönüllüler",
     "manageVolunteers": "Gönüllü ve Başvuruları Yönetin",
     "allVolunteersCount": "Tüm Gönüllüler ({{count}})",
     "applicationDate": "Başvuru Tarihi:",
@@ -213,7 +217,7 @@
     "registered": "Kayıt:"
   },
   "adminDashboard": {
-    "title": "Admin Dashboard",
+    "title": "Genel Bakış",
     "subtitle": "İstatistikler ve Analizler",
     "refresh": "Yenile",
     "periodDay": "Günlük",

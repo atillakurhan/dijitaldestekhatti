@@ -2,6 +2,8 @@
 
 50 yaş üstünün sağlık, teknoloji ve günlük ihtiyaçları için tek tuşla yardım isteyebildiği, taleplerin gönüllü gençlere ulaştığı destek platformu.
 
+**Dene:** [atillakurhan.com/dydh](https://atillakurhan.com/dydh) (hesap gerekmiyor, örnek kayıtlarla çalışır)
+
 ![Ekranlar](docs/kapak.jpg)
 
 > Proje sürümüdür. Arama altyapısı bağlı değildir, acil durumda 112 aranmalıdır. Ekranlardaki kişiler ve talepler örnek kayıttır.
@@ -13,6 +15,10 @@
 **Gönüllü** başvuru yapıyor, yönetici onaylayınca panele giriyor. Talepleri listede ya da haritada görüyor, yetkinliğine uygun olanı üstleniyor. Yönetici başvuruları, duyuruları ve istatistikleri takip ediyor.
 
 Arayüz Türkçe ve İngilizce, karanlık tema var.
+
+| Ana ekran | Sağlık desteği | Gönüllü paneli | Başvurular |
+| --- | --- | --- | --- |
+| ![Ana ekran](docs/ana-ekran.webp) | ![Sağlık desteği](docs/saglik-destegi.webp) | ![Gönüllü paneli](docs/gonullu-paneli.webp) | ![Başvurular](docs/basvurular.webp) |
 
 ## Kişisel veriler
 
@@ -41,7 +47,9 @@ npm install
 npm run dev
 ```
 
-Canlıda `JWT_SECRET` ve `FRONTEND_URL` zorunludur, tüm ayarlar `server/.env.example` dosyasında.
+`npm run build:tanitim` sunucusuz tanıtım sürümünü üretir. Bu sürümde kayıtlar yalnızca tarayıcıda durur ([`src/demo`](src/demo)).
+
+Sunuculu yayında `JWT_SECRET` ve `FRONTEND_URL` zorunludur, tüm ayarlar `server/.env.example` dosyasında.
 
 React, TypeScript, Tailwind, Leaflet, Express ve SQLite ile geliştirildi.
 

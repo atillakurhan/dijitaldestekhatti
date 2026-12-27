@@ -2,20 +2,8 @@ import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { UserCheck, UserX, Mail, Clock, Users, CheckCircle, RefreshCw, Shield, ShieldOff, Search, BarChart3 } from 'lucide-react';
 import { Volunteer } from '../types';
+import { adminApi } from '../utils/api';
 import AdminDashboard from './AdminDashboard';
-
-// API URL helper
-const getApiUrl = () => {
-  const envUrl = (import.meta as any).env?.VITE_API_URL;
-  if (envUrl) {
-    return envUrl.endsWith('/api') ? envUrl : `${envUrl}/api`;
-  }
-  const currentHost = window.location.hostname;
-  if (currentHost === 'localhost' || currentHost === '127.0.0.1') {
-    return 'http://localhost:3001/api';
-  }
-  return `http://${currentHost}:3001/api`;
-};
 
 interface PendingVolunteer extends Volunteer {
   createdAt: string;
@@ -48,27 +36,17 @@ const AdminPanel = () => {
     }
   }, [activeTab]);
 
+  const showMessage = (type: 'success' | 'error', text: string) => {
+    setMessage({ type, text });
+    setTimeout(() => setMessage(null), 5000);
+  };
+
   const loadPendingVolunteers = async () => {
     try {
       setIsLoading(true);
-      const API_URL = getApiUrl();
-      const response = await fetch(`${API_URL}/admin/pending-volunteers`, {
-        credentials: 'include'
-      });
-
-      if (response.status === 403) {
-        setMessage({ type: 'error', text: t('admin.adminRequired') });
-        return;
-      }
-
-      if (!response.ok) {
-        throw new Error(t('admin.applicationsLoadError'));
-      }
-
-      const data = await response.json();
-      setPendingVolunteers(data);
+      setPendingVolunteers(await adminApi.pendingVolunteers() as PendingVolunteer[]);
     } catch (error: any) {
-      setMessage({ type: 'error', text: error.message || t('admin.applicationsLoadError') });
+      showMessage('error', error.message || t('admin.applicationsLoadError'));
     } finally {
       setIsLoading(false);
     }
@@ -77,201 +55,50 @@ const AdminPanel = () => {
   const loadAllVolunteers = async () => {
     try {
       setIsLoading(true);
-      const API_URL = getApiUrl();
-      const response = await fetch(`${API_URL}/admin/all-volunteers`, {
-        credentials: 'include'
-      });
-
-      if (response.status === 403) {
-        setMessage({ type: 'error', text: t('admin.adminRequired') });
-        return;
-      }
-
-      if (!response.ok) {
-        const contentType = response.headers.get('content-type');
-        let error;
-        try {
-          if (contentType && contentType.includes('application/json')) {
-            error = await response.json();
-          } else {
-            await response.text();
-            throw new Error(t('admin.serverError', { status: response.status, statusText: response.statusText }));
-          }
-        } catch (parseError) {
-          throw new Error(t('admin.serverError', { status: response.status, statusText: response.statusText }));
-        }
-        throw new Error(error?.error || t('admin.volunteersLoadError'));
-      }
-
-      const contentType = response.headers.get('content-type');
-      if (!contentType || !contentType.includes('application/json')) {
-        throw new Error(t('admin.invalidResponseFormat'));
-      }
-
-      const data = await response.json();
-      setAllVolunteers(data);
+      setAllVolunteers(await adminApi.allVolunteers());
     } catch (error: any) {
-      setMessage({ type: 'error', text: error.message || t('admin.volunteersLoadError') });
+      showMessage('error', error.message || t('admin.volunteersLoadError'));
     } finally {
       setIsLoading(false);
     }
   };
 
-  const approveVolunteer = async (id: number) => {
+  // Ortak akış: düğmeyi kilitle, işlemi yap, sonucu göster
+  const run = async (id: number, action: () => Promise<string>, fallback: string) => {
+    setProcessingId(id);
+    setMessage(null);
     try {
-      setProcessingId(id);
-      setMessage(null);
-      const API_URL = getApiUrl();
-      const response = await fetch(`${API_URL}/admin/approve-volunteer/${id}`, {
-        method: 'POST',
-        credentials: 'include'
-      });
-
-      if (!response.ok) {
-        const contentType = response.headers.get('content-type');
-        let error;
-        try {
-          if (contentType && contentType.includes('application/json')) {
-            error = await response.json();
-          } else {
-            await response.text();
-            throw new Error(t('admin.serverError', { status: response.status, statusText: response.statusText }));
-          }
-        } catch (parseError) {
-          throw new Error(`Sunucu hatası: ${response.status} ${response.statusText}`);
-        }
-        throw new Error(error.error || t('admin.approveFailed'));
-      }
-
-      const result = await response.json();
-      setMessage({ 
-        type: 'success', 
-        text: result.emailSent 
-          ? t('adminPanel.approvedEmailSent') 
-          : t('adminPanel.approvedEmailNotSent') 
-      });
-      
-      // Listeyi güncelle
-      setPendingVolunteers(prev => prev.filter(v => v.id !== id));
-      // Tüm gönüllüler listesini de güncelle
-      if (activeTab === 'all') {
-        loadAllVolunteers();
-      }
-      
-      setTimeout(() => setMessage(null), 5000);
+      showMessage('success', await action());
     } catch (error: any) {
-      setMessage({ type: 'error', text: error.message || t('admin.approveFailed') });
-      setTimeout(() => setMessage(null), 5000);
+      showMessage('error', error.message || fallback);
     } finally {
       setProcessingId(null);
     }
   };
 
-  const rejectVolunteer = async (id: number) => {
-    if (!confirm(t('admin.rejectConfirm'))) {
-      return;
-    }
+  const approveVolunteer = (id: number) => run(id, async () => {
+    const result = await adminApi.approve(id);
+    setPendingVolunteers(prev => prev.filter(v => v.id !== id));
+    if (activeTab === 'all') loadAllVolunteers();
+    return result.emailSent ? t('adminPanel.approvedEmailSent') : t('adminPanel.approvedEmailNotSent');
+  }, t('admin.approveFailed'));
 
-    try {
-      setProcessingId(id);
-      setMessage(null);
-      const API_URL = getApiUrl();
-      const fullUrl = `${API_URL}/admin/reject-volunteer/${id}`;
-      const response = await fetch(fullUrl, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ reason: t('admin.rejectedByAdmin') }),
-        credentials: 'include'
-      });
-
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.error || t('admin.rejectFailed'));
-      }
-
-      setMessage({ type: 'success', text: t('admin.rejected') });
-      
-      // Listeyi güncelle
+  const rejectVolunteer = (id: number) => {
+    if (!confirm(t('admin.rejectConfirm'))) return;
+    run(id, async () => {
+      await adminApi.reject(id, t('admin.rejectedByAdmin'));
       setPendingVolunteers(prev => prev.filter(v => v.id !== id));
-      
-      setTimeout(() => setMessage(null), 5000);
-    } catch (error: any) {
-      setMessage({ type: 'error', text: error.message || t('admin.rejectFailed') });
-      setTimeout(() => setMessage(null), 5000);
-    } finally {
-      setProcessingId(null);
-    }
+      return t('admin.rejected');
+    }, t('admin.rejectFailed'));
   };
 
-  const toggleAdmin = async (id: number, currentIsAdmin: boolean) => {
-    if (!confirm(currentIsAdmin ? t('admin.confirmRevokeAdmin') : t('admin.confirmGrantAdmin'))) {
-      return;
-    }
-
-    try {
-      setProcessingId(id);
-      setMessage(null);
-      const API_URL = getApiUrl();
-      const fullUrl = `${API_URL}/admin/toggle-admin/${id}`;
-      
-      const response = await fetch(fullUrl, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ isAdmin: !currentIsAdmin }),
-        credentials: 'include'
-      });
-
-      // Response'un JSON olup olmadığını kontrol et
-      const contentType = response.headers.get('content-type');
-      
-      if (!response.ok) {
-        let error;
-        try {
-          if (contentType && contentType.includes('application/json')) {
-            error = await response.json();
-          } else {
-            const text = await response.text();
-            console.error('Non-JSON response:', text.substring(0, 200));
-            throw new Error(t('admin.serverError', { status: response.status, statusText: response.statusText }));
-          }
-        } catch (parseError: any) {
-          throw new Error(t('admin.serverError', { status: response.status, statusText: response.statusText }));
-        }
-        throw new Error(error?.error || t('admin.operationFailed'));
-      }
-
-      if (!contentType || !contentType.includes('application/json')) {
-        const text = await response.text();
-        console.error('Non-JSON success response:', text.substring(0, 200));
-        throw new Error(t('admin.invalidResponseFormat'));
-      }
-
-      const result = await response.json();
-      setMessage({ 
-        type: 'success', 
-        text: result.message || (currentIsAdmin ? t('admin.revoked') : t('admin.granted'))
-      });
-      
-      // Listeyi güncelle
-      setAllVolunteers(prev => prev.map(v => 
-        v.id === id ? { ...v, isAdmin: !currentIsAdmin ? 1 : 0 } : v
-      ));
-      
-      setTimeout(() => setMessage(null), 5000);
-    } catch (error: any) {
-      console.error('Admin toggle error:', error);
-      setMessage({ 
-        type: 'error', 
-        text: error.message || t('admin.operationFailed') 
-      });
-      setTimeout(() => setMessage(null), 5000);
-    } finally {
-      setProcessingId(null);
-    }
+  const toggleAdmin = (id: number, currentIsAdmin: boolean) => {
+    if (!confirm(currentIsAdmin ? t('admin.confirmRevokeAdmin') : t('admin.confirmGrantAdmin'))) return;
+    run(id, async () => {
+      await adminApi.setAdmin(id, !currentIsAdmin);
+      setAllVolunteers(prev => prev.map(v => (v.id === id ? { ...v, isAdmin: currentIsAdmin ? 0 : 1 } : v)));
+      return currentIsAdmin ? t('admin.revoked') : t('admin.granted');
+    }, t('admin.operationFailed'));
   };
 
   const formatDate = (dateString?: string) => {
@@ -312,7 +139,7 @@ const AdminPanel = () => {
             {t('adminPanel.manageVolunteers')}
           </p>
         </div>
-        <button
+        {activeTab !== 'dashboard' && <button
           onClick={() => {
             if (activeTab === 'pending') loadPendingVolunteers();
             else if (activeTab === 'all') loadAllVolunteers();
@@ -321,43 +148,43 @@ const AdminPanel = () => {
         >
           <RefreshCw size={18} />
           {t('adminPanel.refresh')}
-        </button>
+        </button>}
       </div>
 
       {/* Tab Switcher */}
-      <div className="flex gap-2 bg-gray-100 dark:bg-gray-700 p-1 rounded-lg">
+      <div className="flex gap-1 sm:gap-2 bg-gray-100 dark:bg-gray-700 p-1 rounded-lg">
         <button
           onClick={() => setActiveTab('dashboard')}
-          className={`flex-1 py-3 rounded-lg font-semibold transition-all ${
+          className={`flex flex-1 flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 px-1 py-2.5 sm:py-3 rounded-lg text-sm sm:text-base font-semibold transition-all ${
             activeTab === 'dashboard'
               ? 'bg-white dark:bg-gray-600 text-blue-600 dark:text-blue-400 shadow-md'
               : 'text-gray-600 dark:text-gray-300'
           }`}
         >
-          <BarChart3 size={18} className="inline mr-2" />
-          Dashboard
+          <BarChart3 size={18} />
+          {t('adminPanel.overview')}
         </button>
         <button
           onClick={() => setActiveTab('pending')}
-          className={`flex-1 py-3 rounded-lg font-semibold transition-all ${
+          className={`flex flex-1 flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 px-1 py-2.5 sm:py-3 rounded-lg text-sm sm:text-base font-semibold transition-all ${
             activeTab === 'pending'
               ? 'bg-white dark:bg-gray-600 text-blue-600 dark:text-blue-400 shadow-md'
               : 'text-gray-600 dark:text-gray-300'
           }`}
         >
-          <Clock size={18} className="inline mr-2" />
-          {t('admin.pendingApplications')} ({pendingVolunteers.length})
+          <Clock size={18} />
+          {t('admin.pendingApplications')}
         </button>
         <button
           onClick={() => setActiveTab('all')}
-          className={`flex-1 py-3 rounded-lg font-semibold transition-all ${
+          className={`flex flex-1 flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 px-1 py-2.5 sm:py-3 rounded-lg text-sm sm:text-base font-semibold transition-all ${
             activeTab === 'all'
               ? 'bg-white dark:bg-gray-600 text-blue-600 dark:text-blue-400 shadow-md'
               : 'text-gray-600 dark:text-gray-300'
           }`}
         >
-          <Users size={18} className="inline mr-2" />
-          {t('adminPanel.allVolunteersCount', { count: allVolunteers.length })}
+          <Users size={18} />
+          {t('adminPanel.allVolunteers')}
         </button>
       </div>
 
@@ -379,7 +206,7 @@ const AdminPanel = () => {
 
       {/* Bekleyen Başvurular */}
       {activeTab === 'pending' && (
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6 transition-colors w-full min-h-[400px] block">
+        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-4 sm:p-6 transition-colors w-full min-h-[400px] block">
           <h3 className="text-xl font-bold mb-4 text-gray-800 dark:text-gray-100">
             {t('adminPanel.pendingTitle')}
           </h3>
@@ -398,7 +225,7 @@ const AdminPanel = () => {
                 key={volunteer.id}
                 className="border border-gray-200 dark:border-gray-700 rounded-lg p-4 hover:shadow-lg transition-all bg-white dark:bg-gray-800"
               >
-                <div className="flex items-start justify-between">
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                   <div className="flex-1">
                     <div className="flex items-center gap-3 mb-2">
                       <div className="w-12 h-12 bg-blue-500 rounded-full flex items-center justify-center text-white">
@@ -430,13 +257,13 @@ const AdminPanel = () => {
                             key={idx}
                             className="px-2 py-1 bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 rounded text-xs"
                           >
-                            {skill}
+                            {t(`volunteerProfile.skill_${skill}`)}
                           </span>
                         ))}
                       </div>
                     )}
                   </div>
-                  <div className="flex gap-2 ml-4">
+                  <div className="flex gap-2 sm:ml-4 [&>button]:flex-1 [&>button]:justify-center sm:[&>button]:flex-none">
                     <button
                       onClick={() => approveVolunteer(volunteer.id)}
                       disabled={processingId === volunteer.id}
@@ -464,7 +291,7 @@ const AdminPanel = () => {
 
       {/* Tüm Gönüllüler */}
       {activeTab === 'all' && (
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6 transition-colors w-full min-h-[400px] block">
+        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-4 sm:p-6 transition-colors w-full min-h-[400px] block">
           <div className="flex items-center justify-between mb-4 flex-wrap gap-4">
             <h3 className="text-xl font-bold text-gray-800 dark:text-gray-100">
               {t('adminPanel.allVolunteersTitle')}
@@ -499,7 +326,7 @@ const AdminPanel = () => {
                       : 'border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800'
                   }`}
                 >
-                  <div className="flex items-start justify-between">
+                  <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                     <div className="flex-1">
                       <div className="flex items-center gap-3 mb-2">
                         <div className={`w-12 h-12 rounded-full flex items-center justify-center text-white ${
@@ -512,7 +339,7 @@ const AdminPanel = () => {
                             <h4 className="font-bold text-lg text-gray-800 dark:text-gray-100">
                               {volunteer.name}
                             </h4>
-                            {volunteer.isAdmin && (
+                            {Boolean(volunteer.isAdmin) && (
                               <span className="px-2 py-1 bg-purple-500 text-white rounded text-xs font-semibold">
                                 Admin
                               </span>
@@ -534,14 +361,14 @@ const AdminPanel = () => {
                           )}
                         </div>
                       </div>
-                      <div className="mt-3 flex items-center gap-4 text-xs text-gray-500 dark:text-gray-500">
+                      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray-500 dark:text-gray-500">
                         {volunteer.createdAt && (
                           <>
                             <Clock size={14} />
                             {t('adminPanel.registered')} {formatDate(volunteer.createdAt)}
                           </>
                         )}
-                        {volunteer.isActive && (
+                        {Boolean(volunteer.isActive) && (
                           <span className="text-green-600 dark:text-green-400">
                             ● {t('volunteer.active')}
                           </span>
@@ -565,13 +392,13 @@ const AdminPanel = () => {
                               key={idx}
                               className="px-2 py-1 bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 rounded text-xs"
                             >
-                              {skill}
+                              {t(`volunteerProfile.skill_${skill}`)}
                             </span>
                           ))}
                         </div>
                       )}
                     </div>
-                    <div className="flex gap-2 ml-4">
+                    <div className="flex gap-2 sm:ml-4 [&>button]:flex-1 [&>button]:justify-center sm:[&>button]:flex-none">
                       {volunteer.isAdmin ? (
                         <button
                           onClick={() => toggleAdmin(volunteer.id, true)}

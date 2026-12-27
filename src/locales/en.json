@@ -68,6 +68,7 @@
     "urgentSection": "Urgent Announcements"
   },
   "auth": {
+    "sampleVolunteer": "Continue as a sample volunteer",
     "volunteerLogin": "Volunteer Login",
     "secureLogin": "Secure Login System",
     "login": "Login",
@@ -122,6 +123,7 @@
     "skill_other": "Other"
   },
   "volunteer": {
+    "feedbacksShort": "Feedback",
     "panel": "Volunteer Panel",
     "dashboard": "Dashboard",
     "homePage": "Home",
@@ -197,6 +199,8 @@
     "lowPriority": "Low Priority"
   },
   "adminPanel": {
+    "overview": "Overview",
+    "allVolunteers": "All Volunteers",
     "manageVolunteers": "Manage Volunteers & Applications",
     "allVolunteersCount": "All Volunteers ({{count}})",
     "applicationDate": "Application Date:",

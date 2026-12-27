@@ -24,19 +24,7 @@ import {
   RefreshCw,
   Award
 } from 'lucide-react';
-
-// API URL helper
-const getApiUrl = () => {
-  const envUrl = (import.meta as any).env?.VITE_API_URL;
-  if (envUrl) {
-    return envUrl.endsWith('/api') ? envUrl : `${envUrl}/api`;
-  }
-  const currentHost = window.location.hostname;
-  if (currentHost === 'localhost' || currentHost === '127.0.0.1') {
-    return 'http://localhost:3001/api';
-  }
-  return `http://${currentHost}:3001/api`;
-};
+import { adminApi } from '../utils/api';
 
 interface DashboardStats {
   period: string;
@@ -82,22 +70,7 @@ const AdminDashboard = () => {
     try {
       setLoading(true);
       setError(null);
-      const API_URL = getApiUrl();
-      const response = await fetch(`${API_URL}/admin/stats?period=${period}`, {
-        credentials: 'include'
-      });
-
-      if (response.status === 403) {
-        setError(t('admin.adminRequired'));
-        return;
-      }
-
-      if (!response.ok) {
-        throw new Error(t('adminDashboard.loadError'));
-      }
-
-      const data = await response.json();
-      setStats(data);
+      setStats(await adminApi.stats<DashboardStats>(period));
     } catch (err: any) {
       setError(err.message || t('adminDashboard.loadError'));
     } finally {
@@ -165,7 +138,7 @@ const AdminDashboard = () => {
 
       {/* Özet Kartlar */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6 transition-colors">
+        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-4 sm:p-6 transition-colors">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm text-gray-600 dark:text-gray-400">{t('adminDashboard.totalRequests')}</p>
@@ -179,7 +152,7 @@ const AdminDashboard = () => {
           </div>
         </div>
 
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6 transition-colors">
+        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-4 sm:p-6 transition-colors">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm text-gray-600 dark:text-gray-400">{t('adminDashboard.pending')}</p>
@@ -193,7 +166,7 @@ const AdminDashboard = () => {
           </div>
         </div>
 
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6 transition-colors">
+        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-4 sm:p-6 transition-colors">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm text-gray-600 dark:text-gray-400">{t('adminDashboard.completed')}</p>
@@ -207,7 +180,7 @@ const AdminDashboard = () => {
           </div>
         </div>
 
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6 transition-colors">
+        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-4 sm:p-6 transition-colors">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm text-gray-600 dark:text-gray-400">{t('adminDashboard.highPriority')}</p>
@@ -221,7 +194,7 @@ const AdminDashboard = () => {
           </div>
         </div>
 
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6 transition-colors">
+        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-4 sm:p-6 transition-colors">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm text-gray-600 dark:text-gray-400">{t('adminDashboard.activeVolunteers')}</p>
@@ -239,7 +212,7 @@ const AdminDashboard = () => {
       {/* Grafikler */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Günlük Talep Trendi */}
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6 transition-colors">
+        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-4 sm:p-6 transition-colors">
           <h3 className="text-xl font-bold mb-4 text-gray-800 dark:text-gray-100">
             {periodLabel} {t('adminDashboard.requestTrend')}
           </h3>
@@ -272,7 +245,7 @@ const AdminDashboard = () => {
         </div>
 
         {/* Talepler Duruma Göre */}
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6 transition-colors">
+        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-4 sm:p-6 transition-colors">
           <h3 className="text-xl font-bold mb-4 text-gray-800 dark:text-gray-100">
             {t('adminDashboard.requestsByStatus')}
           </h3>
@@ -283,7 +256,7 @@ const AdminDashboard = () => {
                 cx="50%"
                 cy="50%"
                 labelLine={false}
-                label={({ name, percent }) => `${name} ${((percent ?? 0) * 100).toFixed(0)}%`}
+                label={({ percent }) => `%${((percent ?? 0) * 100).toFixed(0)}`}
                 outerRadius={80}
                 fill="#8884d8"
                 dataKey="value"
@@ -293,12 +266,13 @@ const AdminDashboard = () => {
                 ))}
               </Pie>
               <Tooltip />
+              <Legend />
             </PieChart>
           </ResponsiveContainer>
         </div>
 
         {/* Hizmet Tiplerine Göre */}
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6 transition-colors">
+        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-4 sm:p-6 transition-colors">
           <h3 className="text-xl font-bold mb-4 text-gray-800 dark:text-gray-100">
             {t('adminDashboard.requestsByType')}
           </h3>
@@ -327,7 +301,7 @@ const AdminDashboard = () => {
         </div>
 
         {/* Şehirlere Göre */}
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6 transition-colors">
+        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-4 sm:p-6 transition-colors">
           <h3 className="text-xl font-bold mb-4 text-gray-800 dark:text-gray-100">
             {t('adminDashboard.topCities')}
           </h3>
@@ -358,7 +332,7 @@ const AdminDashboard = () => {
       {/* Gönüllü Performans */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Gönüllü Durumları */}
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6 transition-colors">
+        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-4 sm:p-6 transition-colors">
           <h3 className="text-xl font-bold mb-4 text-gray-800 dark:text-gray-100">
             {t('adminDashboard.volunteerStatus')}
           </h3>
@@ -369,7 +343,7 @@ const AdminDashboard = () => {
                 cx="50%"
                 cy="50%"
                 labelLine={false}
-                label={({ name, percent }) => `${name} ${((percent ?? 0) * 100).toFixed(0)}%`}
+                label={({ percent }) => `%${((percent ?? 0) * 100).toFixed(0)}`}
                 outerRadius={80}
                 fill="#8884d8"
                 dataKey="value"
@@ -379,12 +353,13 @@ const AdminDashboard = () => {
                 ))}
               </Pie>
               <Tooltip />
+              <Legend />
             </PieChart>
           </ResponsiveContainer>
         </div>
 
         {/* En Aktif Gönüllüler */}
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6 transition-colors">
+        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-4 sm:p-6 transition-colors">
           <h3 className="text-xl font-bold mb-4 text-gray-800 dark:text-gray-100 flex items-center gap-2">
             <Award className="text-yellow-500" />
             {t('adminDashboard.mostActiveVolunteers')}
@@ -429,7 +404,7 @@ const AdminDashboard = () => {
       </div>
 
       {/* Öncelik Dağılımı */}
-      <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6 transition-colors">
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-4 sm:p-6 transition-colors">
         <h3 className="text-xl font-bold mb-4 text-gray-800 dark:text-gray-100">
           {t('adminDashboard.priorityDistribution')}
         </h3>

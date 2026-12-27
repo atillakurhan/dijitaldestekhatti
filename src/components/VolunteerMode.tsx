@@ -8,7 +8,7 @@ import CreateRequestForm from './CreateRequestForm';
 import VolunteerProfile from './VolunteerProfile';
 import FeedbacksList from './FeedbacksList';
 import LanguageSwitcher from './LanguageSwitcher';
-import { User, LogOut, Plus, Settings, Moon, Sun, MessageSquare, Shield } from 'lucide-react';
+import { User, LogOut, Plus, Settings, Moon, Sun, MessageSquare, Shield, Home, ClipboardList } from 'lucide-react';
 import { clearAuth, saveAuth } from '../utils/auth';
 import { getAnnouncements } from '../utils/announcements';
 import { useTheme } from '../contexts/ThemeContext';
@@ -110,15 +110,34 @@ const VolunteerMode = ({
     }
   };
 
+  const tabs = [
+    { id: 'home', label: t('volunteer.homePage'), icon: Home },
+    { id: 'requests', label: t('volunteer.requests'), icon: ClipboardList },
+    { id: 'feedbacks', label: t('volunteer.feedbacksShort'), icon: MessageSquare },
+    ...(currentVolunteer?.isAdmin ? [{ id: 'admin', label: t('volunteer.admin'), icon: Shield }] : []),
+  ];
+
+  const renderTab = ({ id, label, icon: Icon }: (typeof tabs)[number]) => (
+    <button
+      key={id}
+      onClick={() => { setCurrentView(id); window.scrollTo(0, 0); }}
+      aria-current={currentView === id ? 'page' : undefined}
+      className={`flex flex-col items-center gap-1 py-1 text-xs font-medium ${currentView === id ? 'text-blue-600 dark:text-blue-400' : 'text-gray-500 dark:text-gray-400'}`}
+    >
+      <Icon size={22} />
+      {label}
+    </button>
+  );
+
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900 transition-colors">
       {/* Top Navigation - iki satır: üst başlık + ayarlar, alt menü butonları */}
-      <nav className="bg-white dark:bg-gray-800 shadow-md transition-colors">
+      <nav className="sticky top-0 z-[900] bg-white dark:bg-gray-800 shadow-md transition-colors">
         <div className="max-w-7xl mx-auto px-3 py-3 sm:px-4 sm:py-3">
           {/* Üst satır: Panel başlığı + Profil | Dil + Tema + Çıkış */}
-          <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3 mb-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 sm:mb-3 sm:gap-3">
             <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-              <h1 className="text-lg sm:text-xl font-bold text-blue-600 dark:text-blue-400 truncate shrink-0">
+              <h1 className="hidden sm:block text-xl font-bold text-blue-600 dark:text-blue-400 truncate shrink-0">
                 {t('volunteer.panel')}
               </h1>
               {currentVolunteer && (
@@ -160,7 +179,7 @@ const VolunteerMode = ({
           </div>
 
           {/* Alt satır: Sayfa sekmeleri + Yeni Talep */}
-          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+          <div className="hidden sm:flex flex-wrap items-center gap-2">
             <button
               onClick={() => setCurrentView('home')}
               className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-colors ${
@@ -192,7 +211,7 @@ const VolunteerMode = ({
               <MessageSquare size={14} />
               {t('volunteer.feedbacks')}
             </button>
-            {currentVolunteer?.isAdmin && (
+            {Boolean(currentVolunteer?.isAdmin) && (
               <button
                 onClick={() => setCurrentView('admin')}
                 className={`flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-colors ${
@@ -218,7 +237,7 @@ const VolunteerMode = ({
       </nav>
 
       {/* Dashboard Content */}
-      <div className="max-w-7xl mx-auto p-4 md:p-6 dark:text-gray-100 w-full">
+      <div className="max-w-7xl mx-auto p-4 pb-28 sm:pb-6 md:p-6 dark:text-gray-100 w-full">
         {currentView === 'home' && (
           <DashboardHome 
             requests={requests}
@@ -239,7 +258,7 @@ const VolunteerMode = ({
         {currentView === 'feedbacks' && (
           <FeedbacksList isAdmin={true} />
         )}
-        {currentView === 'admin' && currentVolunteer?.isAdmin && (
+        {currentView === 'admin' && Boolean(currentVolunteer?.isAdmin) && (
           <div className="w-full block relative z-0">
             <AdminPanel />
           </div>
@@ -249,6 +268,18 @@ const VolunteerMode = ({
             Admin yetkisi gerekli. Bu sayfayı görüntülemek için admin yetkisine sahip olmalısınız.
           </div>
         )}
+      </div>
+
+      {/* Telefonda alt menü */}
+      <div className="sm:hidden fixed inset-x-0 bottom-0 z-[900] border-t border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
+        <div className="grid items-end pb-2 pt-1.5" style={{ gridTemplateColumns: `repeat(${tabs.length + 1}, minmax(0, 1fr))` }}>
+          {tabs.slice(0, 2).map(renderTab)}
+          <button onClick={() => setShowCreateForm(true)} className="flex flex-col items-center gap-0.5 text-xs font-semibold text-green-700 dark:text-green-400">
+            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-green-600 text-white"><Plus size={24} /></span>
+            {t('volunteer.newRequest')}
+          </button>
+          {tabs.slice(2).map(renderTab)}
+        </div>
       </div>
 
       {/* Yeni Talep Formu */}

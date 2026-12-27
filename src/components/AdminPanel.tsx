@@ -177,7 +177,6 @@ const AdminPanel = () => {
       setMessage(null);
       const API_URL = getApiUrl();
       const fullUrl = `${API_URL}/admin/reject-volunteer/${id}`;
-      console.log('Reject URL:', fullUrl);
       const response = await fetch(fullUrl, {
         method: 'POST',
         headers: {
@@ -216,8 +215,6 @@ const AdminPanel = () => {
       setMessage(null);
       const API_URL = getApiUrl();
       const fullUrl = `${API_URL}/admin/toggle-admin/${id}`;
-      console.log('Toggle Admin Request URL:', fullUrl);
-      console.log('Request body:', { isAdmin: !currentIsAdmin });
       
       const response = await fetch(fullUrl, {
         method: 'POST',
@@ -227,9 +224,6 @@ const AdminPanel = () => {
         body: JSON.stringify({ isAdmin: !currentIsAdmin }),
         credentials: 'include'
       });
-      
-      console.log('Response status:', response.status);
-      console.log('Response URL:', response.url);
 
       // Response'un JSON olup olmadığını kontrol et
       const contentType = response.headers.get('content-type');

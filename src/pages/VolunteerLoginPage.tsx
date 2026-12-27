@@ -3,7 +3,7 @@ import React from 'react';
 import { Volunteer } from '../types';
 import AuthScreen from '../components/AuthScreen';
 import { useNavigate } from 'react-router-dom';
-import { getVolunteers, isAuthenticated as checkAuth } from '../utils/auth';
+import { isAuthenticated as checkAuth } from '../utils/auth';
 
 const VolunteerLoginPage = () => {
   const [volunteers, setVolunteers] = useState<Volunteer[]>([]);
@@ -16,14 +16,6 @@ const VolunteerLoginPage = () => {
       if (authenticated) {
         navigate('/volunteer/dashboard');
         return;
-      }
-      
-      // Gönüllüleri API'den yükle
-      try {
-        const volunteersData = await getVolunteers();
-        setVolunteers(volunteersData);
-      } catch (error) {
-        // Hata sessizce yok sayılıyor
       }
     };
     

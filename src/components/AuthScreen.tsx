@@ -89,7 +89,7 @@ const AuthScreen = ({ setVolunteers: _setVolunteers, setIsAuthenticated, setCurr
       setLoading(false);
       return;
     }
-    if (formData.password.length < 6) {
+    if (formData.password.length < 8) {
       setError(t('auth.passwordMin'));
       setLoading(false);
       return;
@@ -134,7 +134,7 @@ const AuthScreen = ({ setVolunteers: _setVolunteers, setIsAuthenticated, setCurr
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-500 to-purple-600 dark:from-gray-900 dark:to-gray-800 flex items-center justify-center p-4 transition-colors">
-      <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl p-8 md:p-12 max-w-md w-full transition-colors relative">
+      <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl px-8 pb-8 pt-20 md:px-12 md:pb-12 max-w-md w-full transition-colors relative">
         <div className="absolute top-4 right-4 flex items-center gap-2">
           <LanguageSwitcher isAuthenticated={false} />
           <button 
@@ -321,16 +321,16 @@ const AuthScreen = ({ setVolunteers: _setVolunteers, setIsAuthenticated, setCurr
                 value={formData.password}
                 onChange={(e) => setFormData({...formData, password: e.target.value})}
                 className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 transition-colors ${
-                  formData.password.length > 0 && formData.password.length < 6
+                  formData.password.length > 0 && formData.password.length < 8
                     ? 'border-red-300 dark:border-red-600 bg-red-50 dark:bg-red-900/20'
                     : 'border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700'
                 } text-gray-900 dark:text-gray-100 focus:ring-blue-500`}
                 placeholder={t('auth.passwordPlaceholder')}
                 required
-                minLength={6}
+                minLength={8}
               />
               <div className="mt-1">
-                {formData.password.length > 0 && formData.password.length < 6 && (
+                {formData.password.length > 0 && formData.password.length < 8 && (
                   <p className="text-xs text-red-500">{t('auth.passwordMin')}</p>
                 )}
                 {formData.password.length >= 6 && (

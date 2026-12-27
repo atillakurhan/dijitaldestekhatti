@@ -1,7 +1,9 @@
 {
   "call": {
-    "connecting": "Bağlanıyor...",
-    "callStarted": "Görüşme başladı..."
+    "title": "Gönüllü araması",
+    "notConnected": "Bu bir proje sürümü, buradan gerçek arama başlatılmaz. Acil bir durum varsa hemen 112 numarasını arayın.",
+    "emergency": "112'yi ara",
+    "back": "Ana sayfaya dön"
   },
   "voiceAssistant": {
     "title": "Sesli Asistan",
@@ -77,7 +79,7 @@
     "namePlaceholder": "Adınız Soyadınız",
     "phone": "Telefon",
     "phoneHint": "11 haneli telefon numarası (örn: 0555 000 00 00)",
-    "passwordMin": "Şifre en az 6 karakter olmalıdır",
+    "passwordMin": "Şifre en az 8 karakter olmalıdır",
     "passwordOk": "✓ Şifre uygun",
     "passwordsMatch": "Şifreler eşleşiyor",
     "passwordsDontMatch": "Şifreler eşleşmiyor",
@@ -147,10 +149,9 @@
   "dashboard": {
     "pendingRequests": "Bekleyen Talepler",
     "completed": "Tamamlanan",
-    "averageResponse": "Ortalama Yanıt",
-    "avgResponseValue": "2.3 dk",
     "recentActivity": "Son Aktiviteler",
-    "urgent": "ACİL"
+    "urgent": "ACİL",
+    "inProgress": "Devam Eden"
   },
   "requests": {
     "title": "Destek Talepleri",

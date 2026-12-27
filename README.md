@@ -1,37 +1,50 @@
-# Dijital Destek Hattı
+# Dijital Yaşlı Destek Hattı
 
-Yaşlılar için dijital destek platformu.
+50 yaş üstünün sağlık, teknoloji ve günlük ihtiyaçları için tek tuşla yardım isteyebildiği, taleplerin gönüllü gençlere ulaştığı destek platformu.
 
-## Kurulum
+![Ekranlar](docs/kapak.jpg)
 
-### Frontend
+> Proje sürümüdür. Arama altyapısı bağlı değildir, acil durumda 112 aranmalıdır. Ekranlardaki kişiler ve talepler örnek kayıttır.
+
+## İki taraf
+
+**Yaşlı kullanıcı** hesap açmadan kullanıyor. Büyük düğmeler, yüksek kontrast, sesli asistan ve sayfayı okutma var. Teknik destek, sohbet, randevu, sağlık ve günlük işler için talep bırakabiliyor.
+
+**Gönüllü** başvuru yapıyor, yönetici onaylayınca panele giriyor. Talepleri listede ya da haritada görüyor, yetkinliğine uygun olanı üstleniyor. Yönetici başvuruları, duyuruları ve istatistikleri takip ediyor.
+
+Arayüz Türkçe ve İngilizce, karanlık tema var.
+
+## Kişisel veriler
+
+Taleplerde ad, telefon ve adres bulunduğu için:
+
+- Talep, gönüllü ve geri bildirim listeleri yalnızca onaylanmış gönüllülere açık.
+- Gönüllü yalnızca kendi profilini değiştirebiliyor, talep silmeyi yalnızca yönetici yapabiliyor.
+- Şifreler PBKDF2 ile saklanıyor, oturum tarayıcının okuyamadığı bir çerezde tutuluyor.
+- Giriş ve form istekleri sınırlandırılıyor.
+
+Bu kurallar [`server/server.test.js`](server/server.test.js) içinde test ediliyor.
+
+## Çalıştırma
+
 ```bash
-npm install
-npm run dev
-```
-
-### Backend
-```bash
+# Sunucu: http://localhost:3001
 cd server
 npm install
+cp .env.example .env
+npm run dev          # ilk açılışta yönetici hesabını ekrana yazar
+npm run seed         # isteğe bağlı örnek kayıtlar
+npm test
+
+# Arayüz: http://localhost:5173
+npm install
 npm run dev
 ```
 
-Backend server `http://localhost:3001` adresinde çalışacaktır.
+Canlıda `JWT_SECRET` ve `FRONTEND_URL` zorunludur, tüm ayarlar `server/.env.example` dosyasında.
 
-## Özellikler
+React, TypeScript, Tailwind, Leaflet, Express ve SQLite ile geliştirildi.
 
-- Yaşlı kullanıcılar için basit arayüz
-- Gönüllü yönetim paneli
-- Talep yönetimi
-- Harita görünümü (OpenStreetMap)
-- Duyuru sistemi
-- Gerçek zamanlı koordinasyon
+## Ekip
 
-## Teknolojiler
-
-- Frontend: React, TypeScript, Tailwind CSS, Vite
-- Backend: Node.js, Express
-- Database: SQLite
-- Harita: Leaflet, OpenStreetMap
-
+[Atilla Kurhan](https://atillakurhan.com) ve 

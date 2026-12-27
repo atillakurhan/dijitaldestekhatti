@@ -1,7 +1,9 @@
 {
   "call": {
-    "connecting": "Connecting...",
-    "callStarted": "Call started..."
+    "title": "Call a volunteer",
+    "notConnected": "This is a project version and does not place real calls. In an emergency, call 112 right away.",
+    "emergency": "Call 112",
+    "back": "Back to home"
   },
   "voiceAssistant": {
     "title": "Voice Assistant",
@@ -77,7 +79,7 @@
     "namePlaceholder": "Your Full Name",
     "phone": "Phone",
     "phoneHint": "11-digit phone number (e.g. 0555 000 00 00)",
-    "passwordMin": "Password must be at least 6 characters",
+    "passwordMin": "Password must be at least 8 characters",
     "passwordOk": "✓ Password OK",
     "passwordsMatch": "Passwords match",
     "passwordsDontMatch": "Passwords don't match",
@@ -147,10 +149,9 @@
   "dashboard": {
     "pendingRequests": "Pending Requests",
     "completed": "Completed",
-    "averageResponse": "Avg. Response",
-    "avgResponseValue": "2.3 min",
     "recentActivity": "Recent Activity",
-    "urgent": "URGENT"
+    "urgent": "URGENT",
+    "inProgress": "In Progress"
   },
   "requests": {
     "title": "Support Requests",

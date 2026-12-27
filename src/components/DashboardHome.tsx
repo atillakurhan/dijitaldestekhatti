@@ -35,6 +35,7 @@ const DashboardHome = ({
 }: DashboardHomeProps) => {
   const { t } = useTranslation();
   const pendingCount = requests.filter(r => r.status === 'pending').length;
+  const inProgressCount = requests.filter(r => r.status === 'in_progress').length;
   const completedCount = requests.filter(r => r.status === 'accepted').length;
 
   const getPriorityLabel = (p: string) => t(`priority.${priorityKeyMap[p] || 'low'}`);
@@ -47,7 +48,7 @@ const DashboardHome = ({
         <StatCard title={t('dashboard.pendingRequests')} value={pendingCount.toString()} icon={<Clock />} color="orange" />
         <StatCard title={t('dashboard.completed')} value={completedCount.toString()} icon={<CheckCircle />} color="green" />
         <VolunteerNetwork volunteers={volunteers} currentVolunteerId={currentVolunteerId} />
-        <StatCard title={t('dashboard.averageResponse')} value={t('dashboard.avgResponseValue')} icon={<AlertCircle />} color="purple" />
+        <StatCard title={t('dashboard.inProgress')} value={inProgressCount.toString()} icon={<AlertCircle />} color="purple" />
       </div>
 
       <div className="mb-8">

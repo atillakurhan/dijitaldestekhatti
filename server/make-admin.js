@@ -16,7 +16,7 @@ if (!email) {
   process.exit(1);
 }
 
-const dbPath = join(__dirname, 'database.sqlite');
+const dbPath = process.env.DB_PATH || join(__dirname, 'database.sqlite');
 const db = new sqlite3.Database(dbPath);
 
 db.run(

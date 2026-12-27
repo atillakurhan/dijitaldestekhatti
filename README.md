@@ -45,6 +45,4 @@ Canlıda `JWT_SECRET` ve `FRONTEND_URL` zorunludur, tüm ayarlar `server/.env.ex
 
 React, TypeScript, Tailwind, Leaflet, Express ve SQLite ile geliştirildi.
 
-## Ekip
-
-[Atilla Kurhan](https://atillakurhan.com) ve 
+Geliştiren: [Atilla Kurhan](https://atillakurhan.com)
